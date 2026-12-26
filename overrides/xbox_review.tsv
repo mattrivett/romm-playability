@@ -22,3 +22,5 @@ force	file:American McGee Presents Scrapland (USA, Europe).iso	American McGee Pr
 force	file:Splat Magazine Renegade Paintball (USA, Europe).iso	Splat Magazine Renegade Paintball
 force	file:Nickelodeon SpongeBob SquarePants - Battle for Bikini Bottom (USA).iso	Nickelodeon SpongeBob SquarePants in: Battle for Bikini Bottom
 force	file:X2 - Wolverine's Revenge (USA).iso	X-Men 2: Wolverine's Revenge
+force	file:Mercenaries (USA, Europe).iso	Mercenaries	via review_ui
+block	file:Stake - Fortune Fighters (USA, Europe) (En,Fr,De,Es,It).iso		via review_ui
