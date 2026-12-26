@@ -1,14 +1,25 @@
-# RomM playability pipeline config
-# RomM base: https://romm.example.com  (auth: $ROMM_API_TOKEN via Authorization: Bearer)
+# romm-playability configuration
+# Copy to config.local.yaml (git-ignored) for your own values.
+
+romm:
+  # Your RomM base URL. MUST be HTTPS if the client's secret comes from an
+  # egress/secret proxy that only substitutes into HTTPS destinations.
+  base_url: "https://romm.example.com"
+  # API token is read from the ROMM_API_TOKEN environment variable, never from
+  # this file.
+  # Find your platform ids: GET <base_url>/api/platforms
+  # (values below are IGDB-derived defaults and often match, but verify).
 
 safety:
   dry_run: true            # GLOBAL guard: when true, NEVER write to RomM. Set false only deliberately.
-  never_touch:             # write paths must refuse these operations entirely
-    - delete_roms
-    - modify_existing_collection_ids   # ids listed under existing are read-only forever
-  existing_collection_ids: [1, 4, 5]   # Favorites, Stream_Fail, Stream_Success — never modify/delete
+  never_touch:
+    - delete_roms          # no code path exists for this, ever
+    - modify_existing_collection_ids
+  # Collection ids that predate this tool and must never be modified/deleted.
+  # Find yours: GET <base_url>/api/collections
+  existing_collection_ids: []
 
-normalized_tiers:          # our internal 5-tier scale (tag suffix)
+normalized_tiers:
   - playable
   - playable-issues
   - partial
@@ -19,23 +30,22 @@ tag_prefix: "compat-"      # roms get tags like "compat-playable"
 
 platforms:
   ps2:
-    romm_platform_id: 464
-    source: pcsx2_site     # fetcher adapter name
-    tier_map:              # source status -> normalized tier
+    romm_platform_id: 464          # EXAMPLE - verify for your instance
+    source: pcsx2_site
+    tier_map:
       Perfect: playable
       Playable: playable
-      Ingame: partial      # "gets in-game but breaks" middle bucket
+      Ingame: partial
       Menus: partial
       Nothing: broken
       Bootable: broken
       Intro: broken
-    # collections created per platform when applying (smart, filtered by tag):
     collections:
       playable: "{Platform} — Playable"
       partial: "{Platform} — Partial"
       broken: "{Platform} — Not Playable"
   ps3:
-    romm_platform_id: 315
+    romm_platform_id: 315          # EXAMPLE - verify for your instance
     source: rpcs3_api
     tier_map:
       Playable: playable
@@ -49,6 +59,6 @@ platforms:
       broken: "{Platform} — Not Playable"
 
 matching:
-  crc_priority: true       # CRC/serial match first, fuzzy title fallback
-  fuzzy_threshold: 0.92    # difflib ratio; below => unmatched or review
-  review_band: 0.80        # between review_band and fuzzy_threshold => review list, never auto-apply
+  serial_priority: true    # serial/CRC first, normalized-title fallback
+  fuzzy_threshold: 0.90    # difflib ratio at/above this auto-matches (with guards)
+  review_band: 0.78        # review_band..fuzzy_threshold => review list, never auto-apply

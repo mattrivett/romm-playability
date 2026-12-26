@@ -3,7 +3,7 @@
 import json, os, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-BASE = "https://romm.example.com"
+BASE = os.environ.get("ROMM_BASE_URL") or "https://romm.example.com"
 TOKEN = os.environ.get("ROMM_API_TOKEN", "")
 KEEP = {"id", "name", "fs_name", "fs_name_no_ext", "fs_name_no_tags", "files"}
 

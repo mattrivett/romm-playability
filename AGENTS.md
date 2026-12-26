@@ -8,14 +8,14 @@
 - Prefer smart collections (self-healing filters) over manual membership edits.
 
 ## Network topology (how connections work from the OpenClaw gateway container)
-- RomM: **must** use `https://romm.example.com` (the gateway's secret-egress proxy substitutes `$ROMM_API_TOKEN` for HTTPS destinations; plain-HTTP/LAN never gets the secret). urllib must NOT set `--noproxy` for this host — it needs the proxy env for substitution.
+- RomM: use `https://<your-romm-host>` set via `ROMM_BASE_URL` (or `romm.base_url` in config.yaml). On a gateway with a secret-egress proxy, HTTPS is mandatory — the proxy only substitutes `$ROMM_API_TOKEN` into HTTPS destinations, and plain-HTTP/LAN targets never receive the secret. Do NOT bypass the proxy for the RomM host; bypass it only for public data sources.
 - Public data sources (pcsx2.net, rpcs3.net, api.github.com...): **bypass** the egress proxy with `urllib.request.build_opener(urllib.request.ProxyHandler({}))` — the proxy 403s CONNECT for non-allowlisted hosts. curl equivalent: `--noproxy '*'`.
 - wiki.pcsx2.net is Cloudflare-protected; do not hammer it. Use the JSON embedded in pcsx2.net/compat instead (fetchers/pcsx2_site.py discovers it from webpack chunks; if it breaks, the site re-hashed its bundles).
 
 ## RomM API gotchas (verified against RomM 5.5.2)
 - `/api/roms` filter param is **`platform_ids`** (plural). `platform_id` is silently ignored → returns the entire library (~140k roms). `with_total=true` to count. `limit` max 1000; slim fields via `with_files=false` if possible.
 - User agent must look like a real client; bare `Python-urllib` gets 403 from some paths.
-- Collections: POST /api/collections (virtual, multipart form), POST /api/collections/smart (form with `filter_criteria` = JSON **string**), roms: PUT /api/roms/<id> with `{"tags":[...]}` replaces tags — always GET-merge-PUT, never clobber existing tags.
+- Collections: POST /api/collections (virtual, multipart form; `is_public` is a QUERY param, not a form field — form field silently creates a private collection), POST /api/collections/smart (form with `filter_criteria` = JSON **string**), roms: PUT /api/roms/<id> with `{"tags":[...]}` replaces tags — always GET-merge-PUT, never clobber existing tags.
 - Token scopes: check with `/api/users/me` (`oauth_scopes`) before assuming write access.
 
 ## Matching notes

@@ -18,7 +18,7 @@ Read config.yaml; requires cache + reports present (run fetch + match first).
 import json, os, re, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-BASE = "https://romm.example.com"
+BASE = os.environ.get("ROMM_BASE_URL") or "https://romm.example.com"
 TOKEN = os.environ.get("ROMM_API_TOKEN", "")
 
 def load_cfg():
