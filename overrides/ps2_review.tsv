@@ -122,3 +122,4 @@ force	file:LEGO Star Wars - The Video Game (USA) (v2.00).iso	Lego Star Wars	via 
 force	file:Shox (USA) (En,Fr,Es)	Shox	via review_ui
 force	file:Stella Deus - The Gate of Eternity (USA).iso	Stella Deus	via review_ui
 force	file:Ratchet & Clank - Size Matters (USA).iso	Ratchet & Clank	via review_ui
+block	file:Ratchet & Clank - Size Matters (USA).iso		via review_ui
