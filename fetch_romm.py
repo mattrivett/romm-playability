@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stage 1: fetch RomM roms for a platform -> cache/roms_<platform>.json (resumable)."""
-import json, os, sys, time, urllib.parse, urllib.request
+import json
+import os, os, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 BASE = os.environ.get("ROMM_BASE_URL") or "https://romm.example.com"
@@ -40,6 +41,8 @@ def main():
         print(f"  {len(roms)}/{total}", flush=True)
         if not items or len(roms) >= total: break
         offset += 200
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+
     json.dump(roms, open(out, "w"))
     print(f"saved {len(roms)} roms -> {out}")
 

@@ -152,6 +152,7 @@ def stream_report_library():
                      "cores": ", ".join(sorted(slugs))})
     rows.sort(key=lambda r: (-int(r["roms"]) if r["status"] == "streamable" else 0, -int(r["roms"])))
     out = f"{ROOT}/reports/csv/stream_library.csv"
+    os.makedirs(f"{ROOT}/reports/csv", exist_ok=True)
     with open(out, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=["platform", "roms", "status", "cores"])
         w.writeheader(); w.writerows(rows)
@@ -159,65 +160,3 @@ def stream_report_library():
 
 if __name__ == "__main__":
     main()
-
-
-if __name__ == "__main__":
-    main()
-
-
-# ---- library-wide view: every RomM platform with roms, mapped to cores ----
-NAME_MAP = [  # (regex on RomM platform name, core-system slugs in cores list)
-    ("(?<!super )nintendo entertainment system", ["nes"]), ("super nintendo|super famicom", ["snes"]),
-    ("game boy advance", ["gba"]), ("game boy color|game boy\b", ["gb"]),
-    ("virtual boy", ["vb"]), ("nintendo ds\b|dsi", ["nds"]),
-    ("3ds", ["3ds"]), ("nintendo 64\b", ["n64"]),
-    ("playstation\b|playstation 1", ["psx"]), ("playstation portable|\bpsp\b", ["psp"]),
-    ("saturn", ["segasaturn"]), ("mega drive|genesis", ["segamd"]),
-    ("game gear", ["segagg"]), ("master system", ["segams"]), ("32x", ["sega32x"]),
-    ("sega cd|mega cd", ["segacd"]), ("3do", ["3do"]),
-    ("jaguar", ["jaguar"]), ("lynx", ["lynx"]),
-    ("atari 2600", ["atari2600"]), ("atari 5200", ["a5200"]), ("atari 7800", ["atari7800"]),
-    ("colecovision", ["coleco"]), ("c64|commodore 64", ["c64"]),
-    ("amiga\b", ["amiga"]), ("pc engine|turbografx", ["pce"]),
-    ("neo geo pocket", ["ngp"]), ("wonderSwan", ["ws"]),
-    ("arcade|mame", ["arcade", "mame2003"]), ("^dos$|dosbox", ["dos"]),
-]
-
-
-def stream_report_library():
-    import re
-    cj = json.load(open(f"{ROOT}/cache/emjs_cores.json"))
-    cores = cj["cores"]
-    try:
-        import urllib.request
-        tok = os.environ.get("ROMM_API_TOKEN", "")
-        base = os.environ.get("ROMM_BASE_URL", "")
-        if not (base and tok):
-            print("stream_library skipped: set ROMM_BASE_URL + ROMM_API_TOKEN"); return
-        req = urllib.request.Request(base.rstrip("/") + "/api/platforms",
-                                     headers={"Authorization": f"Bearer {tok}", "User-Agent": "Mozilla/5.0"})
-        plats = json.load(urllib.request.urlopen(req, timeout=20))
-    except Exception as e:
-        print("stream_library skipped:", e); return
-    ps = plats if isinstance(plats, list) else plats.get("items", plats.get("platforms", []))
-    rows = []
-    for p in ps:
-        n = int(p.get("rom_count") or 0)
-        if n == 0: continue
-        name = p.get("name", "").lower()
-        slugs = set()
-        for pat, syslist in NAME_MAP:
-            if re.search(pat, name):
-                for s in syslist:
-                    for c, systems in cores.items():
-                        if s in [x.lower() for x in systems]:
-                            slugs.add(c)
-        status = "streamable" if slugs else "no core published"
-        rows.append({"platform": p.get("name"), "roms": n, "status": status,
-                     "cores": ", ".join(sorted(slugs))})
-    rows.sort(key=lambda r: (-int(r["roms"]) if r["status"] == "streamable" else 0, -int(r["roms"])))
-    out = f"{ROOT}/reports/csv/stream_library.csv"
-    with open(out, "w", newline="", encoding="utf-8-sig") as f:
-        w = csv.DictWriter(f, fieldnames=["platform", "roms", "status", "cores"])
-        w.writeheader(); w.writerows(rows)
-    print(f"-> {out}: {sum(1 for r in rows if r['status']=='streamable')}/{len(rows)} populated platforms streamable")

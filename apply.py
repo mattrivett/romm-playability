@@ -17,7 +17,8 @@ so membership is explicit):
 
 Read config.yaml; requires cache + reports present (run fetch + match first).
 """
-import json, os, re, sys, time, urllib.parse, urllib.request
+import json
+import os, os, re, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 import os.path as _op
@@ -97,6 +98,7 @@ def main():
             romm("DELETE", f"/api/collections/{cid}/roms", body={"rom_ids": to_del[chunk_i:chunk_i+200]})
         state["members"][tier] = sorted(want[tier])
         print(f"{name}: members {len(want[tier])} (+{len(to_add)} / -{len(to_del)})")
+    os.makedirs(os.path.dirname(state_path), exist_ok=True)
     json.dump(state, open(state_path, "w"), indent=1)
     print("state ->", state_path)
 

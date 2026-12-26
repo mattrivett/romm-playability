@@ -14,7 +14,8 @@ v2 -> v3 fixes (from manual audit of v2 report):
     making the year guard catch series-year false matches.
   - fuzzy floor 0.90 with year guard; review band 0.78-0.90.
 """
-import json, os, re, sys, difflib, unicodedata
+import json
+import os, os, re, sys, difflib, unicodedata
 from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -339,6 +340,7 @@ def main():
            "methods": dict(ways), "results": results, "accessory": accessory,
            "unmatched_full": unmatched, "review_full": review,
            "unmatched_sample": unmatched[:80], "review": review[:80]}
+    os.makedirs(f"{ROOT}/reports", exist_ok=True)
     json.dump(rep, open(f"{ROOT}/reports/{platform}_dryrun_v3.json", "w"), indent=1)
     print("report -> reports/%s_dryrun_v3.json" % platform)
 
