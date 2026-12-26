@@ -86,10 +86,15 @@ def fetch_rating(game_title):
 def main():
     titles = {}
     for f in ("roms_wii", "roms_ngc"):
+        if not os.path.exists(f"{ROOT}/cache/{f}.json"): continue
         roms = json.load(open(f"{ROOT}/cache/{f}.json"))
         for r in roms:
             for key in ((r.get("name") or "").strip(), (r.get("fs_name_no_ext") or "").strip()):
                 if key: titles.setdefault(key, r["id"])
+    sample = int(os.environ.get("DOLPHIN_SAMPLE", "0"))
+    if sample:
+        titles = dict(list(titles.items())[:sample])
+        print(f"sample mode: {sample} titles")
     print("solving bot challenge...")
     if not solve_anubis():
         raise SystemExit("could not clear bot challenge")
