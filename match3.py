@@ -15,7 +15,7 @@ v2 -> v3 fixes (from manual audit of v2 report):
   - fuzzy floor 0.90 with year guard; review band 0.78-0.90.
 """
 import json
-import os, re, sys, difflib, unicodedata
+import os, re, sys, time, difflib, unicodedata
 from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -25,6 +25,38 @@ ACCESSORY_RE = re.compile(
     r"|cheat|memory card|drive thru|dvd player|network adapter|eyetoy|singstar (?:mic|kit)"
     r"|boot disk|infi?nite (loop|duty)|free mc ?boot|fmc ?boot|gs (?:v3|v4)|ultra boot"
     r"|power.?flash|swap magic|magikey|code junkie)\b", re.I)
+
+# not games: demo/sampler/magazine discs, kiosk builds. Matched on normalized
+# titles (lowercase, punctuation -> space), plus "(Demo)"/"(Kiosk)" file tags.
+NONGAME_RE = re.compile(
+    r"\b(demo dis[ck]s?|demo disk|playstation magazine|xbox magazine|playstation underground"
+    r"|gaming monthly|jampack|multi game demo|experience disc|tech demo|kiosk|trade demo|game disc \d+)\b")
+NONGAME_TAG_RE = re.compile(r"\((?:demo|kiosk|trade demo|tech demo)[^)]*\)", re.I)
+
+# leading brand tokens RomM/IGDB often add and compat lists omit (normalized form)
+BRAND_PREFIXES = ("disney pixar", "disney", "pixar", "dreamworks", "nickelodeon",
+                  "tom clancy s", "cartoon network")
+
+def is_nongame(name, fname):
+    return bool(NONGAME_RE.search(norm_title(name)) or
+                NONGAME_RE.search(norm_title(fname, from_file=True)) or
+                NONGAME_TAG_RE.search(fname or ""))
+
+def strip_brand(n):
+    for b in BRAND_PREFIXES:
+        if n.startswith(b + " ") and n[len(b) + 1:].strip():
+            return n[len(b) + 1:]
+    return None
+
+def token_key(n):
+    return " ".join(sorted(n.split()))
+
+def is_shortened(alt, primary):
+    """alt is a leading-token prefix of the primary name and drops a non-numeric
+    tail (e.g. 'Prince of Persia' for 'Prince of Persia: Epilogue'): risky."""
+    a, p = alt.split(), primary.split()
+    return len(a) < len(p) and p[:len(a)] == a and not re.search(r"\d", a[-1] if a else "")
+
 
 ROMAN = [(r"\bvol(?:ume)?\.? (i{1,3}v?|iv|v|vi{0,3}x?|ix|x)\b", lambda m: "vol " + _roman(m.group(1))),
          (r"\b(mcdonalds|mcdonald's)\b", "mcdonalds")]
@@ -166,7 +198,11 @@ def main():
             print(f"override conflict: rom {prob['rom_id']} is both forced and blocked ({prob['note']})")
 
     src_keys = list(by_title.keys())
-    results, unmatched, review, accessory = [], [], [], []
+    tokenset_index = {}
+    for k in src_keys:
+        if len(k.split()) >= 2:
+            tokenset_index.setdefault(token_key(k), k)
+    results, unmatched, review, accessory, nongame = [], [], [], [], []
 
     def emit(r, probe, cand, how):
         results.append({"rom_id": r["id"], "title": r.get("name") or r.get("fs_name_no_ext") or "",
@@ -178,6 +214,8 @@ def main():
         name = r.get("name") or ""
         if ACCESSORY_RE.search(name) or ACCESSORY_RE.search(fname):
             accessory.append({"rom_id": r["id"], "title": name or fname}); continue
+        if is_nongame(name, fname):
+            nongame.append({"rom_id": r["id"], "title": name or fname}); continue
         rid = r["id"]
         if rid in blocked:
             unmatched.append({"rom_id": rid, "title": name or fname}); continue
@@ -213,10 +251,38 @@ def main():
                 emit(r, None, by_serial[sm.group(1).replace("-", "")], "serial"); continue
 
         probes = [p for p in (norm_title(name), norm_title(fname, from_file=True)) if p]
+        # pass 1: exact normalized title (RomM name, then file name)
+        hit = next((p for p in probes if p in by_title), None)
+        if hit:
+            emit(r, hit, by_title[hit][0], "title-exact"); continue
+        # pass 2: brand prefix dropped ("Disney Pixar Ratatouille" -> "Ratatouille")
+        hit = next((sb for sb in (strip_brand(p) for p in probes) if sb and sb in by_title), None)
+        if hit:
+            emit(r, hit, by_title[hit][0], "title-brand"); continue
+        # pass 3: same words, different order ("Dot Hack Part 1: Infection" ->
+        # "Dot Hack - Infection Part 1"); identical token multisets, >=2 tokens
+        hit = next((tokenset_index[token_key(p)] for p in probes
+                    if len(p.split()) >= 2 and token_key(p) in tokenset_index), None)
+        if hit:
+            emit(r, hit, by_title[hit][0], "title-tokenset"); continue
+        # pass 4: RomM alternative names (metadata providers), exact or token-set
+        alt_hit = None
+        for alt in (norm_title(a) for a in (r.get("alt_names") or [])):
+            k = alt if alt in by_title else (tokenset_index.get(token_key(alt))
+                                              if len(alt.split()) >= 2 else None)
+            if k:
+                alt_hit = (alt, k); break
+        if alt_hit:
+            alt, k = alt_hit
+            if probes and is_shortened(alt, probes[0]):
+                review.append({"rom_id": r["id"], "rom_title": name or fname,
+                               "near": by_title[k][0].get("title"), "score": "alt-name-shortened"})
+            else:
+                emit(r, alt, by_title[k][0], "alt-name")
+            continue
+        # pass 5: in-order token subset (franchise prefix / suffix rules)
         done = False
         for probe in probes:
-            if probe in by_title:
-                emit(r, probe, by_title[probe][0], "title-exact"); done = True; break
             auto_hit, review_hit = None, None
             for k in src_keys:
                 ok, direction = subset_direction(probe, k)
@@ -238,6 +304,7 @@ def main():
                 done = True; break
         if done: continue
 
+        # pass 6: fuzzy (character ratio) with year/sport/token-overlap guards
         best, bs, bestk, best_probe = None, 0.0, None, ""
         for probe in probes:
             for k in src_keys:
@@ -278,16 +345,57 @@ def main():
     ways = Counter(x["how"] for x in results)
     matched = len(results)
     print(f"{platform}: roms={len(roms)} matched={matched} ({100*matched/len(roms):.1f}%) "
-          f"unmatched={len(unmatched)} review={len(review)} accessory={len(accessory)}")
+          f"unmatched={len(unmatched)} review={len(review)} accessory={len(accessory)} "
+          f"nongame={len(nongame)}")
     print("tiers:", dict(tiers)); print("methods:", dict(ways))
     rep = {"platform": platform, "source": source_meta, "override_problems": ov_problems,
            "roms": len(roms), "matched": matched, "tiers": dict(tiers),
-           "methods": dict(ways), "results": results, "accessory": accessory,
+           "methods": dict(ways), "results": results, "accessory": accessory, "nongame": nongame,
+           "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "unmatched_full": unmatched, "review_full": review,
            "unmatched_sample": unmatched[:80], "review": review[:80]}
     os.makedirs(f"{ROOT}/reports", exist_ok=True)
-    json.dump(rep, open(f"{ROOT}/reports/{platform}_dryrun_v3.json", "w"), indent=1)
+    out = f"{ROOT}/reports/{platform}_dryrun_v3.json"
+    prev = None
+    if os.path.exists(out):
+        with open(out) as f:
+            prev = json.load(f)
+    changes = diff_reports(prev, rep)
+    with open(f"{ROOT}/reports/{platform}_changes.json", "w") as f:
+        json.dump(changes, f, indent=1)
+    print(changes["summary"])
+    tmp = out + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(rep, f, indent=1)
+    os.replace(tmp, out)
     print("report -> reports/%s_dryrun_v3.json" % platform)
+
+
+TIER_RANK = {"playable": 0, "partial": 1, "broken": 2, "untested": 3}
+
+def diff_reports(prev, cur):
+    """What changed since the previous run of this platform (verdicts only)."""
+    p = cur["platform"]
+    if not prev:
+        return {"platform": p, "since": None, "added": [], "removed": [], "promoted": [],
+                "demoted": [], "summary": f"{p} changes: first run (no previous report)"}
+    a = {r["rom_id"]: r for r in prev.get("results", [])}
+    b = {r["rom_id"]: r for r in cur["results"]}
+    pick = lambda r: {"rom_id": r["rom_id"], "title": r["title"], "tier": r["tier"],
+                      "src_title": r.get("src_title"), "how": r.get("how")}
+    added = [pick(b[k]) for k in b if k not in a]
+    removed = [pick(a[k]) for k in a if k not in b]
+    promoted, demoted = [], []
+    for k in b.keys() & a.keys():
+        ta, tb = a[k]["tier"], b[k]["tier"]
+        if ta != tb:
+            e = dict(pick(b[k]), was=ta)
+            (promoted if TIER_RANK.get(tb, 9) < TIER_RANK.get(ta, 9) else demoted).append(e)
+    summ = (f"{p} changes since {prev.get('generated_at') or 'previous run'}: "
+            f"+{len(added)} newly matched, -{len(removed)} no longer matched, "
+            f"{len(promoted)} promoted, {len(demoted)} demoted")
+    return {"platform": p, "since": prev.get("generated_at"), "added": added, "removed": removed,
+            "promoted": promoted, "demoted": demoted, "summary": summ}
 
 if __name__ == "__main__":
     main()

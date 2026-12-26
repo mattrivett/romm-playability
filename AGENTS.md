@@ -67,3 +67,17 @@ require an agent — see README.md; this file is for whoever edits the code.
 - apply.py plans against LIVE RomM membership (GET /api/collections/{id} -> rom_ids), not state/. A deleted
   collection is recreated; a tracked id whose name changed aborts; drift vs state/ is reported; membership is
   verified after sync. Without --apply (or with dry_run) it prints the read-only plan.
+
+## Matching passes (2026-12-26, round 2)
+match3 runs, per rom, after accessory/nongame filtering and serial/title-id joins:
+  1 title-exact (RomM name, then file name)   2 title-brand (Disney/Pixar/DreamWorks/... prefix dropped)
+  3 title-tokenset (same words, any order, >=2 tokens)   4 alt-name (RomM alternative_names from
+  ScreenScraper/IGDB/LaunchBox; a shortened alt that drops a non-numeric subtitle -> REVIEW, never auto)
+  5 title-subset (prefix/suffix rules)   6 title-fuzzy (guards unchanged)
+- nongame bucket: demo/trade-demo/kiosk builds, magazine & sampler discs. Not matched, in no collection
+  (a demo build is not the retail game, so it does not inherit the game's verdict).
+- fetch_romm.py stores alt_names, regions, revision per rom; re-run it after upgrading.
+- Every match3 run writes reports/<p>_changes.json (added / removed / promoted / demoted vs the previous
+  run) and prints a one-line summary; report.py renders <p>_CHANGES.csv and <p>_NONGAME.csv; refresh.sh
+  collects reports/csv/CHANGES.txt.
+

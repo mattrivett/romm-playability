@@ -22,11 +22,24 @@ def romm_get(path, params=None):
             print(f"  retry {attempt+1}: {e}", flush=True); time.sleep(3)
     raise SystemExit("romm fetch failed: " + url)
 
+def alt_names(r):
+    """Alternative titles RomM learned from its metadata providers (deduped, capped)."""
+    names = list(r.get("alternative_names") or [])
+    for meta in ("ss_metadata", "igdb_metadata", "launchbox_metadata"):
+        names += list((r.get(meta) or {}).get("alternative_names") or [])
+    seen, out = set(), []
+    for n in names:
+        n = (n or "").strip()
+        if n and n.lower() not in seen and n != r.get("name"):
+            seen.add(n.lower()); out.append(n)
+    return out[:12]
+
 def slim(r):
     return {"id": r["id"], "name": r.get("name"), "fs_name": r.get("fs_name"),
             "fs_name_no_ext": r.get("fs_name_no_ext"), "fs_name_no_tags": r.get("fs_name_no_tags"),
             "title_id": r.get("title_id"), "md5": r.get("md5_hash"), "sha1": r.get("sha1_hash"),
-            "crc": r.get("crc_hash"),
+            "crc": r.get("crc_hash"), "alt_names": alt_names(r),
+            "regions": r.get("regions") or [], "revision": r.get("revision"),
             "files": [f.get("name") for f in (r.get("files") or [])][:5]}
 
 def main():
@@ -45,7 +58,9 @@ def main():
         offset += 200
     os.makedirs(os.path.dirname(out), exist_ok=True)
 
-    json.dump(roms, open(out, "w"))
+    tmp = out + ".tmp"
+    json.dump(roms, open(tmp, "w"))
+    os.replace(tmp, out)   # never leave a half-written rom list behind
     print(f"saved {len(roms)} roms -> {out}")
 
 if __name__ == "__main__":
