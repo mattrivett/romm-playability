@@ -68,7 +68,7 @@ def main():
     rep = json.load(open(f"{ROOT}/reports/{platform}_dryrun_v3.json"))
     state_path = f"{ROOT}/state/{platform}.json"
     state = json.load(open(state_path)) if os.path.exists(state_path) else {"collection_ids": {}, "members": {}}
-    platform_id = {"ps2": 464, "ps3": 315}[platform]
+    import plat_config; platform_id = plat_config.platform_id(platform)
 
     # membership per tier (playable/partial/broken only; untested intentionally absent)
     want = {"playable": set(), "partial": set(), "broken": set()}

@@ -28,7 +28,8 @@ def slim(r):
             "files": [f.get("name") for f in (r.get("files") or [])][:5]}
 
 def main():
-    platform = sys.argv[1]; platform_id = {"ps2": 464, "ps3": 315}[platform]
+    platform = sys.argv[1]
+    import plat_config; platform_id = plat_config.platform_id(platform)
     out = f"{ROOT}/cache/roms_{platform}.json"
     roms, offset = [], 0
     while True:

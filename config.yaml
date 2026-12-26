@@ -57,6 +57,15 @@ platforms:
       playable: "{Platform} — Playable"
       partial: "{Platform} — Partial"
       broken: "{Platform} — Not Playable"
+  xbox360:
+    romm_platform_id: 445          # EXAMPLE - verify for your instance
+    source: xenia_canary
+  switch:
+    romm_platform_id: 48           # EXAMPLE - verify for your instance
+    source: yuzu_compat
+  dreamcast:
+    romm_platform_id: 46           # EXAMPLE - verify for your instance
+    source: redream_compat
 
 matching:
   serial_priority: true    # serial/CRC first, normalized-title fallback

@@ -112,10 +112,8 @@ def subset_direction(probe, src):
     # gaps anywhere but count as mixed
     return True, "mixed"
 
-def main():
-    platform = sys.argv[1] if len(sys.argv) > 1 else "ps2"
-    roms = json.load(open(f"{ROOT}/cache/roms_{platform}.json"))
-
+def load_source(platform):
+    """Return (by_title, by_serial, tier_of). Raises if cache missing."""
     if platform == "ps2":
         entries = json.load(open(f"{ROOT}/cache/pcsx2_compat.json"))
         tier_map = {"Perfect": "playable", "Playable": "playable", "Ingame": "partial",
@@ -123,8 +121,8 @@ def main():
         by_title = defaultdict(list)
         for e in entries:
             by_title[norm_title(e["title"])].append(e)
-        def tier_of(e): return tier_map.get(e.get("status"), "untested")
-    else:
+        return by_title, {}, (lambda e: tier_map.get(e.get("status"), "untested"))
+    if platform == "ps3":
         raw = json.load(open(f"{ROOT}/cache/rpcs3_v1.json"))["results"]
         tier_map = {"Playable": "playable", "Ingame": "partial", "Intro": "broken",
                     "Nothing": "broken", "Not Testable": "broken"}
@@ -141,7 +139,49 @@ def main():
             by_serial[s.replace("-", "")] = e2
             for tt in dict.fromkeys(titles):
                 by_title[norm_title(tt)].append(e2)
-        def tier_of(e): return tier_map.get(e.get("status"), "untested")
+        return by_title, by_serial, (lambda e: tier_map.get(e.get("status"), "untested"))
+    if platform == "xbox360":
+        entries = json.load(open(f"{ROOT}/cache/xenia_canary.json"))
+        # Playable = fully playable; Gameplay = playable w/ issues; Loads = menu only
+        tier_map = {"Playable": "playable", "Gameplay": "partial", "Loads": "broken",
+                    "Unplayable": "broken", "Unknown": "untested"}
+        by_serial, by_title = {}, defaultdict(list)
+        for e in entries:
+            eid = (e.get("id") or "").upper()
+            if eid: by_serial.setdefault(eid, e)
+            if e.get("title"): by_title[norm_title(e["title"])].append(e)
+        return by_title, by_serial, (lambda e: tier_map.get(e.get("state"), "untested"))
+    if platform == "switch":
+        entries = json.load(open(f"{ROOT}/cache/yuzu_compat.json"))
+        # yuzu CompatibilityStates: 0 Perfect,1 Great,2 Okay,3 Bad,4 Unplayable,5 Crashes,99 Not tested
+        tier_map = {0: "playable", 1: "playable", 2: "partial", 3: "partial",
+                    4: "broken", 5: "broken", 99: "untested"}
+        by_serial, by_title = {}, defaultdict(list)
+        for e in entries:
+            for rel in (e.get("releases") or []):
+                tid = (rel.get("id") or "").upper()
+                if tid: by_serial.setdefault(tid, e)
+            if e.get("title"): by_title[norm_title(e["title"])].append(e)
+        return by_title, by_serial, (lambda e: tier_map.get(e.get("compatibility"), "untested"))
+    if platform == "dreamcast":
+        entries = json.load(open(f"{ROOT}/cache/redream_compat.json"))
+        tier_map = {"Playable": "playable", "Starts": "partial", "Menus": "partial",
+                    "Broken": "broken"}
+        by_title = defaultdict(list)
+        for e in entries:
+            by_title[norm_title(e["title"])].append(e)
+        return by_title, {}, (lambda e: tier_map.get(e.get("status"), "untested"))
+    raise SystemExit(f"no source loader for platform: {platform}")
+
+
+def main():
+    platform = sys.argv[1] if len(sys.argv) > 1 else "ps2"
+    roms = json.load(open(f"{ROOT}/cache/roms_{platform}.json"))
+    by_title, by_serial, tier_of = load_source(platform)
+    for lst in by_title.values():
+        # best tier first: a game may appear under several source titles/regions
+        order = {"playable": 0, "partial": 1, "broken": 2, "untested": 3}
+        lst.sort(key=lambda e: order.get(tier_of(e), 4))
 
     src_keys = list(by_title.keys())
     # human overrides: overrides/<platform>_review.tsv  cols: action<TAB>rom_id<TAB>src_title
@@ -178,10 +218,22 @@ def main():
             if cand is not None:
                 emit(r, None, cand, "override-ok"); continue
 
-        if platform != "ps2":
+        if by_serial:
             serial = (r.get("title_id") or "").replace("-", "").upper()
             if serial and serial in by_serial:
                 emit(r, None, by_serial[serial], "serial-titleid"); continue
+            # 8-hex xbox title id, or 16-hex switch title id in the filename tags
+            any_serial = None
+            for cand in (fname.upper(), name.upper()):
+                m8 = re.search(r"\b([A-F0-9]{4}-?[0-9A-F]{4})\b", cand)
+                m16 = re.search(r"\b(0100[0-9A-F]{12})\b", cand)
+                if m16 and m16.group(1) in by_serial:
+                    emit(r, None, by_serial[m16.group(1)], "serial-filename16"); any_serial = True; break
+                if m8 and not any_serial:
+                    s8 = m8.group(1).replace("-", "")
+                    if s8 in by_serial:
+                        emit(r, None, by_serial[s8], "serial-filename8"); any_serial = True; break
+            if any_serial: continue
             sm = re.search(r"\b([A-Z]{4}[-]?\d{5})\b", fname.upper())
             if sm and sm.group(1).replace("-", "") in by_serial:
                 emit(r, None, by_serial[sm.group(1).replace("-", "")], "serial"); continue
