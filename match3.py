@@ -163,6 +163,16 @@ def load_source(platform):
                 if tid: by_serial.setdefault(tid, e)
             if e.get("title"): by_title[norm_title(e["title"])].append(e)
         return by_title, by_serial, (lambda e: tier_map.get(e.get("compatibility"), "untested"))
+    if platform == "psvita":
+        entries = json.load(open(f"{ROOT}/cache/vita3k_compat.json"))
+        # Vita3K issue state labels
+        tier_map = {"Playable": "playable", "Ingame +": "partial", "Ingame -": "partial",
+                    "Intro": "broken", "Bootable": "broken"}
+        by_serial, by_title = {}, defaultdict(list)
+        for e in entries:
+            if e.get("title_id"): by_serial.setdefault(e["title_id"].upper(), e)
+            if e.get("title"): by_title[norm_title(e["title"])].append(e)
+        return by_title, by_serial, (lambda e: tier_map.get(e.get("status"), "untested"))
     if platform in ("wii", "ngc"):
         ratings = json.load(open(f"{ROOT}/cache/dolphin_ratings.json"))
         # dolphin wiki infobox stars: 5 Perfect, 4 Great, 3 Okay, 2 Bad, 1 Unplayable

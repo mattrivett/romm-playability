@@ -31,7 +31,7 @@ def get(url, headers=None):
         return r.read().decode("utf-8", "ignore")
 
 def solve_anubis():
-    page = get(BASE + "/api?action=ratinglist&game=The+Legend+of+Zelda")
+    page = get(BASE + "/index.php?title=Mario_Kart_Wii")
     m = re.search(r'<script id="anubis_challenge" type="application/json">(.*?)</script>', page, re.S)
     if not m:
         return True  # no challenge embedded -> already allowed
@@ -88,23 +88,27 @@ def main():
     for f in ("roms_wii", "roms_ngc"):
         roms = json.load(open(f"{ROOT}/cache/{f}.json"))
         for r in roms:
-            t = (r.get("name") or r.get("fs_name_no_ext") or "").strip()
-            if t: titles.setdefault(t, r["id"])
+            for key in ((r.get("name") or "").strip(), (r.get("fs_name_no_ext") or "").strip()):
+                if key: titles.setdefault(key, r["id"])
     print("solving bot challenge...")
     if not solve_anubis():
         raise SystemExit("could not clear bot challenge")
     d, err = fetch_rating("Mario Kart Wii")
     print("probe:", d or err)
     out, done = {}, 0
+    cache_f = f"{ROOT}/cache/dolphin_ratings.json"
+    if os.path.exists(cache_f):
+        out = json.load(open(cache_f))
+        print(f"resuming: {len(out)} titles already done")
     for t in titles:
+        if t in out: continue
         d, err = fetch_rating(t)
         out[t] = d["stars"] if d else (err or "no-rating")
         done += 1
         if done % 25 == 0:
             print(f"  {done}/{len(titles)}", flush=True)
             json.dump(out, open(f"{ROOT}/cache/dolphin_ratings.json", "w"))
-        if done % 250 == 0:  # cookie lasts ~7d; re-solve before it lapses
-            solve_anubis()
+        pass
         time.sleep(0.25)
     json.dump(out, open(f"{ROOT}/cache/dolphin_ratings.json", "w"))
     from collections import Counter
