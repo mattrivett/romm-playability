@@ -1,0 +1,39 @@
+name: source-canary
+# Weekly: fetch every compat source and re-run the offline matcher against a
+# small fixture rom list. Detects upstream site/database format changes
+# WITHOUT touching any RomM instance (no token, no apply stage).
+on:
+  schedule: [cron: "17 6 * * 1"]   # Mondays 06:17 UTC
+  workflow_dispatch:
+jobs:
+  canary:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}  # raises api rate limit for vita3k fetcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - name: unit tests
+        run: python3 run_tests.py
+      - name: fetch all sources
+        run: |
+          for f in fetchers/*.py; do echo "== $f"; python3 "$f" || exit 1; done
+      - name: fixture rom list
+        run: |
+          mkdir -p cache
+          for p in ps2 ps3 xbox360 switch dreamcast psvita xbox wii ngc; do
+            python3 - "$p" <<'EOF'
+import json, sys
+p = sys.argv[1]
+# minimal synthetic roms: enough fields for the matcher; join stats on these
+# fixtures only prove the pipeline runs, real matching happens on your library
+json.dump([{"id": 1, "name": "Probe Game", "fs_name": "Probe Game (USA).iso",
+            "fs_name_no_ext": "Probe Game (USA)", "title_id": None, "crc": ""}],
+          open(f"cache/roms_{p}.json", "w"))
+EOF
+          done
+      - name: matcher smoke
+        run: |
+          for p in ps2 ps3 xbox360 switch dreamcast psvita xbox wii ngc; do
+            echo "== $p"; python3 match3.py "$p" || exit 1; done
