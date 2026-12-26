@@ -257,14 +257,15 @@ def main():
             # 8-hex xbox title id, or 16-hex switch title id in the filename tags
             any_serial = None
             for cand in (fname.upper(), name.upper()):
-                m8 = re.search(r"\b([A-F0-9]{4}-?[0-9A-F]{4})\b", cand)
-                m16 = re.search(r"\b(0100[0-9A-F]{12})\b", cand)
-                if m16 and m16.group(1) in by_serial:
-                    emit(r, None, by_serial[m16.group(1)], "serial-filename16"); any_serial = True; break
-                if m8 and not any_serial:
+                for m16 in re.finditer(r"\b(0100[0-9A-F]{12})\b", cand):
+                    if m16.group(1) in by_serial:
+                        emit(r, None, by_serial[m16.group(1)], "serial-filename16"); any_serial = True; break
+                if any_serial: break
+                for m8 in re.finditer(r"\b([A-F0-9]{4}-?[0-9A-F]{4})\b", cand):
                     s8 = m8.group(1).replace("-", "")
                     if s8 in by_serial:
                         emit(r, None, by_serial[s8], "serial-filename8"); any_serial = True; break
+                if any_serial: break
             if any_serial: continue
             sm = re.search(r"\b([A-Z]{4}[-]?\d{5})\b", fname.upper())
             if sm and sm.group(1).replace("-", "") in by_serial:

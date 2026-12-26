@@ -46,3 +46,11 @@ require an agent — see README.md; this file is for whoever edits the code.
 - overrides/<platform>_review.tsv is the human verdict ledger:
   `force<TAB>rom_id<TAB>source_title` pins a match; `block<TAB>rom_id` vetoes one forever.
   Append with a provenance comment; never rewrite history rows.
+
+## Safety guards added in review (2026-12-26)
+- apply.py aborts if a tier would shrink >30% (tiers with >=20 members); override with --allow-shrink after inspecting reports/. State is saved after every collection create/sync (atomic).
+- config gate parsing ignores comments, anchors at line start, fails safe to dry-run. Token required.
+- ps2 never gets a "Not Playable" collection (PCSX2 list is tested-working only) — see NO_BROKEN_COLLECTION in apply.py.
+- Known bias: when several source entries share a normalized title, match3 takes the BEST tier (regions/versions can overstate Playable). Revisit if verdicts look rosy.
+- Tier maps live in match3.py load_source(); config.yaml only supplies romm_platform_id.
+- Dolphin fetcher doesn't cache transient errors (retried next run); region tags are stripped from page titles.

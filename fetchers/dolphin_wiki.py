@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Dolphin (Wii/GameCube) compat source: wiki.dolphin-emu.org API.
+"""Dolphin (Wii/GameCube) compat source: wiki.dolphin-emu.org game pages.
 
-The wiki sits behind Anubis (proof-of-work anti-bot). The challenge page embeds
-<script id="anubis_challenge">{"challenge":{"randomData":...,"difficulty":4,
-"id":...}}</script>. We brute-force a nonce so sha512(randomData + nonce)
-starts with `difficulty` zero bits, then GET
-/.within.website/x/cmd/anubis/api/make-challenge?response=<nonce>&chall=<id>
-which sets the access cookie. Then:
-  /api?action=ratinglist&game=<title>  ->  {"ratinglist":[{"rating":"Great",...}]}
+The wiki sits behind Anubis (proof-of-work). The challenge page embeds a JSON
+block; we find a nonce so sha256(randomData+nonce) has <difficulty> leading
+ZERO HEX DIGITS, then GET /.within.website/x/cmd/anubis/api/pass-challenge,
+which sets the access cookie. Datacenter IPs are policy-blocked (no challenge).
 
-Ratings: Perfect / Great / Okay / Bad / Unplayable / No-Info.
+Each game page's infobox carries title="Category:N stars (Rating)"
+(5 Perfect .. 1 Unplayable).
 
-Titles come from RomM caches (roms_wii.json / roms_ngc.json) so API volume is
-bounded to what we might actually match. Output:
-  cache/dolphin_ratings.json  {title: rating-or-error}
+Titles come from RomM caches (roms_wii.json / roms_ngc.json), with region/rev
+tags stripped before building the page URL. Output:
+  cache/dolphin_ratings.json  {title: stars | "no-rating"}
+Transient failures (http errors, challenge pages) are NOT cached, so the next
+run retries them; "no-rating" (page exists, no infobox rating) is cached.
 """
 import hashlib, http.cookiejar, json, os, re, sys, time
 import urllib.error, urllib.parse, urllib.request
@@ -81,7 +81,8 @@ def fetch_rating(game_title):
     """Dolphin wiki game page infobox carries the compat rating as a star
     category: title="Category:N stars (Rating)" (5 Perfect .. 1 Unplayable)."""
     import urllib.parse
-    slug = game_title.replace(" ", "_")
+    clean = re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", game_title).strip() or game_title
+    slug = clean.replace(" ", "_")
     url = dwu = BASE + "/index.php?title=" + urllib.parse.quote(slug)
     try:
         body = get(dwu)
@@ -128,7 +129,9 @@ def main():
     for t in titles:
         if t in out: continue
         d, err = fetch_rating(t)
-        out[t] = d["stars"] if d else (err or "no-rating")
+        if d: out[t] = d["stars"]
+        elif err == "no-rating": out[t] = "no-rating"
+        # else: transient error -> leave uncached so the next run retries
         done += 1
         if done % 25 == 0:
             print(f"  {done}/{len(titles)}", flush=True)

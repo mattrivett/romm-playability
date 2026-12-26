@@ -32,3 +32,12 @@ def platform_id(name):
     if name not in ids:
         raise SystemExit(f"platform '{name}' has no romm_platform_id in config; add it under platforms:")
     return ids[name]
+
+
+def base_url():
+    """RomM base URL: config.local.yaml -> ROMM_BASE_URL env -> example placeholder."""
+    path = f"{ROOT}/config.local.yaml"
+    if os.path.exists(path):
+        m = re.search(r'^\s*base_url:\s*"([^"]+)"', open(path).read(), re.M)
+        if m: return m.group(1)
+    return os.environ.get("ROMM_BASE_URL") or "https://romm.example.com"
