@@ -66,6 +66,12 @@ platforms:
   dreamcast:
     romm_platform_id: 46           # EXAMPLE - verify for your instance
     source: redream_compat
+  wii:
+    romm_platform_id: 429          # EXAMPLE - verify for your instance
+    source: dolphin_wiki
+  ngc:
+    romm_platform_id: 47           # EXAMPLE - verify for your instance
+    source: dolphin_wiki
 
 matching:
   serial_priority: true    # serial/CRC first, normalized-title fallback

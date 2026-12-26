@@ -163,6 +163,16 @@ def load_source(platform):
                 if tid: by_serial.setdefault(tid, e)
             if e.get("title"): by_title[norm_title(e["title"])].append(e)
         return by_title, by_serial, (lambda e: tier_map.get(e.get("compatibility"), "untested"))
+    if platform in ("wii", "ngc"):
+        ratings = json.load(open(f"{ROOT}/cache/dolphin_ratings.json"))
+        # dolphin wiki ratings: Perfect/Great play well; Okay/Bad = issues; Unplayable broken
+        tier_map = {"Perfect": "playable", "Great": "playable", "Okay": "partial",
+                    "Bad": "partial", "Unplayable": "broken"}
+        by_title = defaultdict(list)
+        for t, rating in ratings.items():
+            if rating in tier_map:
+                by_title[norm_title(t)].append({"title": t, "status": rating})
+        return by_title, {}, (lambda e: tier_map.get(e.get("status"), "untested"))
     if platform == "dreamcast":
         entries = json.load(open(f"{ROOT}/cache/redream_compat.json"))
         tier_map = {"Playable": "playable", "Starts": "partial", "Menus": "partial",
