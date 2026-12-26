@@ -165,14 +165,13 @@ def load_source(platform):
         return by_title, by_serial, (lambda e: tier_map.get(e.get("compatibility"), "untested"))
     if platform in ("wii", "ngc"):
         ratings = json.load(open(f"{ROOT}/cache/dolphin_ratings.json"))
-        # dolphin wiki ratings: Perfect/Great play well; Okay/Bad = issues; Unplayable broken
-        tier_map = {"Perfect": "playable", "Great": "playable", "Okay": "partial",
-                    "Bad": "partial", "Unplayable": "broken"}
+        # dolphin wiki infobox stars: 5 Perfect, 4 Great, 3 Okay, 2 Bad, 1 Unplayable
+        tier_map = {5: "playable", 4: "playable", 3: "partial", 2: "partial", 1: "broken"}
         by_title = defaultdict(list)
-        for t, rating in ratings.items():
-            if rating in tier_map:
-                by_title[norm_title(t)].append({"title": t, "status": rating})
-        return by_title, {}, (lambda e: tier_map.get(e.get("status"), "untested"))
+        for t, stars in ratings.items():
+            if stars in tier_map:
+                by_title[norm_title(t)].append({"title": t, "status": f"{stars}-star"})
+        return by_title, {}, (lambda e: tier_map.get(int(e.get("status", "0").split("-")[0]), "untested"))
     if platform == "dreamcast":
         entries = json.load(open(f"{ROOT}/cache/redream_compat.json"))
         tier_map = {"Playable": "playable", "Starts": "partial", "Menus": "partial",

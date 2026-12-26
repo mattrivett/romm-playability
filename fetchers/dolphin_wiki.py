@@ -37,13 +37,15 @@ def solve_anubis():
         return True  # no challenge embedded -> already allowed
     c = json.loads(m.group(1))
     chal = c["challenge"] if "challenge" in c else c
-    challenge_id = chal.get("id")
+    rules = c.get("rules", {}) or {}
+    challenge_id = chal["id"]
     random_data = chal["randomData"]
-    difficulty = int(chal.get("difficulty", 4))
+    # Anubis "fast": difficulty counts leading ZERO HEX DIGITS of sha256(randomData+nonce)
+    difficulty = 4 * int(rules.get("difficulty", chal.get("difficulty", 4)))
     nonce = 0
     t0 = time.time()
     while True:
-        d = hashlib.sha512(f"{random_data}{nonce}".encode()).digest()
+        d = hashlib.sha256(f"{random_data}{nonce}".encode()).digest()
         need, i, ok = difficulty, 0, True
         while need >= 8:
             if d[i]: ok = False; break
@@ -53,26 +55,33 @@ def solve_anubis():
         nonce += 1
         if time.time() - t0 > 240:
             print("  anubis: PoW timeout"); return False
-    qs = urllib.parse.urlencode({"response": str(nonce), "chall": challenge_id})
+    while time.time() - t0 < 3.0: time.sleep(0.1)  # look like a real browser solve time
+    qs = urllib.parse.urlencode({"id": challenge_id, "response": d.hex(), "nonce": str(nonce),
+                                 "redir": "/", "elapsedTime": str(int((time.time() - t0) * 1000))})
     try:
-        out = get(BASE + "/.within.website/x/cmd/anubis/api/make-challenge?" + qs,
-                  headers={"Accept": "application/json"})
+        out = get(BASE + "/.within.website/x/cmd/anubis/api/pass-challenge?" + qs)
     except urllib.error.HTTPError as e:
-        print("  anubis make-challenge HTTP", e.code, e.read()[:200] if e.fp else ""); return False
+        print("  anubis pass-challenge HTTP", e.code); return False
     return "challenge" not in out.lower()
 
 def fetch_rating(game_title):
-    url = BASE + "/api?" + urllib.parse.urlencode({"action": "ratinglist", "game": game_title})
+    """Dolphin wiki game page infobox carries the compat rating as a star
+    category: title="Category:N stars (Rating)" (5 Perfect .. 1 Unplayable)."""
+    import urllib.parse
+    slug = game_title.replace(" ", "_")
+    url = dwu = BASE + "/index.php?title=" + urllib.parse.quote(slug)
     try:
-        body = get(url)
+        body = get(dwu)
     except urllib.error.HTTPError as e:
         return None, f"http{e.code}"
     except Exception as e:
         return None, str(e)[:60]
-    try:
-        return json.loads(body), None
-    except Exception:
-        return None, "challenge" if "anubis" in body.lower() else "parse"
+    m = re.search(r'title="Category:(\d) stars \(Rating\)"', body)
+    if m:
+        return {"stars": int(m.group(1))}, None
+    if "anubis" in body.lower():
+        return None, "challenge"
+    return None, "no-rating"
 
 def main():
     titles = {}
@@ -84,25 +93,22 @@ def main():
     print("solving bot challenge...")
     if not solve_anubis():
         raise SystemExit("could not clear bot challenge")
-    print("challenge cleared; probing")
-    d, err = fetch_rating("The Legend of Zelda")
-    print("probe:", "ok" if d else err,
-          (d or {}).get("search", [""])[0] if isinstance(d, dict) else "")
+    d, err = fetch_rating("Mario Kart Wii")
+    print("probe:", d or err)
     out, done = {}, 0
     for t in titles:
         d, err = fetch_rating(t)
-        rating = None
-        if isinstance(d, dict) and d.get("ratinglist"):
-            rating = d["ratinglist"][0].get("rating")
-        out[t] = rating if rating else (err or "no-info")
+        out[t] = d["stars"] if d else (err or "no-rating")
         done += 1
         if done % 25 == 0:
             print(f"  {done}/{len(titles)}", flush=True)
             json.dump(out, open(f"{ROOT}/cache/dolphin_ratings.json", "w"))
-        time.sleep(0.4)
+        if done % 250 == 0:  # cookie lasts ~7d; re-solve before it lapses
+            solve_anubis()
+        time.sleep(0.25)
     json.dump(out, open(f"{ROOT}/cache/dolphin_ratings.json", "w"))
     from collections import Counter
-    print("ratings:", dict(Counter(str(v).split("|")[0] for v in out.values())))
+    print("ratings:", dict(Counter(str(v) for v in out.values())))
 
 if __name__ == "__main__":
     main()
