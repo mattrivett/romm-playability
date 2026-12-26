@@ -14,8 +14,8 @@ jobs:
       DOLPHIN_SAMPLE: "12"                 # crawl budget; full crawl is local
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # raises api rate limit for vita3k
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: unit tests
