@@ -32,11 +32,24 @@ def get(url, headers=None):
 
 def solve_anubis():
     page = get(BASE + "/index.php?title=Mario_Kart_Wii")
-    m = re.search(r'<script id="anubis_challenge" type="application/json">(.*?)</script>', page, re.S)
-    if not m:
+    blocks = re.findall(r'<script[^>]*type="application/json"[^>]*>(.*?)</script>', page, re.S)
+    if not blocks:
         return True  # no challenge embedded -> already allowed
-    c = json.loads(m.group(1))
-    chal = c["challenge"] if "challenge" in c else c
+    c = None
+    for b in blocks:
+        try:
+            j = json.loads(b)
+        except Exception:
+            continue
+        if isinstance(j, dict) and ("challenge" in j or "rules" in j or "challengeParameters" in j):
+            c = j; break
+    if c is None:
+        # Anubis policy-denies datacenter IPs (GitHub runners) with a null
+        # challenge; only residential IPs get real PoW. Nothing to solve.
+        print("  anubis: policy-block (no solvable challenge embedded); "
+              "expected from cloud IPs")
+        return False
+    chal = c.get("challenge") or c.get("challengeParameters") or c
     rules = c.get("rules", {}) or {}
     challenge_id = chal["id"]
     random_data = chal["randomData"]
@@ -97,6 +110,12 @@ def main():
         print(f"sample mode: {sample} titles")
     print("solving bot challenge...")
     if not solve_anubis():
+        # policy-block from a cloud IP is expected in CI; a hard fail there
+        # would cry wolf every week on something we cannot fix upstream.
+        if os.environ.get("CI"):
+            print("SKIP dolphin (CI): wiki bot-wall policy-blocks datacenter "
+                  "IPs; run this fetcher from a residential connection")
+            return
         raise SystemExit("could not clear bot challenge")
     d, err = fetch_rating("Mario Kart Wii")
     print("probe:", d or err)
