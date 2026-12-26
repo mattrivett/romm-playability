@@ -81,3 +81,10 @@ match3 runs, per rom, after accessory/nongame filtering and serial/title-id join
   run) and prints a one-line summary; report.py renders <p>_CHANGES.csv and <p>_NONGAME.csv; refresh.sh
   collects reports/csv/CHANGES.txt.
 
+## Review UI (2026-12-26, round 3)
+- review_ui.py: stdlib http.server, 127.0.0.1:8765 default (PORT env / --port / --host). Reads reports/ + cache/,
+  writes ONLY overrides/*.tsv via overrides.append(). POSTs require header X-Requested-With: review-ui.
+  A force must name a title that exists in the platform's normalized source list.
+- overrides.resolve(): LAST rule per rom wins (append-only ledger); earlier conflicting rules are reported as
+  "superseded" in override_problems, not printed.
+

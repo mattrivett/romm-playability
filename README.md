@@ -165,3 +165,18 @@ or a systemd timer. The fetchers write incremental `cache/` files, and
 `apply.py` diffs membership, so re-runs are cheap and safe. The pipeline is
 deterministic end-to-end; a human only needs to intervene when a source
 changes format (MAINTAINER knowledge lives in AGENTS.md).
+
+
+## Reviewing matches in the browser
+
+    python3 review_ui.py            # then open http://127.0.0.1:8765
+
+Pick a platform to see the matcher's review list (near-misses) and unmatched
+games. For each one: **accept** the suggestion, **search** the source list and
+**use** a different title, or **block** it. Decisions are appended to
+overrides/<platform>_review.tsv (keyed on the file name); press **Re-run
+matcher** to see the effect. It never talks to RomM. Default bind is
+127.0.0.1; --host 0.0.0.0 exposes it to your LAN with no auth.
+
+The ledger is append-only: when a game has several decisions, the last one
+wins, so changing your mind is just another click.

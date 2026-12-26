@@ -194,8 +194,8 @@ def main():
     for prob in ov_problems:
         if prob["kind"] == "stale-key":
             print(f"STALE override (line {prob['line']}): {prob['action']} {prob['key']} - matches no rom")
-        else:
-            print(f"override conflict: rom {prob['rom_id']} is both forced and blocked ({prob['note']})")
+        elif prob["kind"] == "superseded":
+            pass  # normal for an append-only ledger; kept in the report for audit
 
     src_keys = list(by_title.keys())
     tokenset_index = {}
