@@ -97,6 +97,7 @@ def fetch_rating(game_title):
     return None, "no-rating"
 
 def main():
+    os.makedirs(f"{ROOT}/cache", exist_ok=True)
     titles = {}
     for f in ("roms_wii", "roms_ngc"):
         if not os.path.exists(f"{ROOT}/cache/{f}.json"): continue
