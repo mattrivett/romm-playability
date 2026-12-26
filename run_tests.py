@@ -195,5 +195,49 @@ class ApplyPlan(unittest.TestCase):
             self._plan({7: {"name": "XBOX - Playable", "rom_ids": []}}, state, frozen=[7])
 
 
+class MatchPasses(unittest.TestCase):
+    def test_nongame_detection(self):
+        self.assertTrue(M.is_nongame("Official Xbox Magazine Game Disc 73", ""))
+        self.assertTrue(M.is_nongame("Burnout", "Burnout (USA) (Trade Demo)"))
+        self.assertTrue(M.is_nongame("Psychonauts", "Psychonauts (USA) (Demo).iso"))
+        self.assertTrue(M.is_nongame("Electronic Gaming Monthly", ""))
+        self.assertFalse(M.is_nongame("Psychonauts", "Psychonauts (USA).iso"))
+        self.assertFalse(M.is_nongame("Demolition Racer", "Demolition Racer (USA).iso"))
+
+    def test_brand_strip(self):
+        self.assertEqual(M.strip_brand(M.norm_title("Disney Pixar Ratatouille")), "ratatouille")
+        self.assertEqual(M.strip_brand(M.norm_title("DreamWorks Kung Fu Panda")), "kung fu panda")
+        self.assertIsNone(M.strip_brand(M.norm_title("Disney")))   # nothing left
+        self.assertIsNone(M.strip_brand(M.norm_title("Ratatouille")))
+
+    def test_token_key_order_insensitive(self):
+        self.assertEqual(M.token_key(M.norm_title("Dot Hack Part 1: Infection")),
+                         M.token_key(M.norm_title("Dot Hack - Infection Part 1")))
+
+    def test_shortened_alt_names_go_to_review(self):
+        p = M.norm_title("Prince of Persia: Epilogue")
+        self.assertTrue(M.is_shortened(M.norm_title("Prince of Persia"), p))
+        # numbered shortening ("Commandos 2") is a reliable alias
+        self.assertFalse(M.is_shortened(M.norm_title("Commandos 2"), M.norm_title("Commandos 2: Men of Courage")))
+        # different title altogether (regional name) is not a shortening
+        self.assertFalse(M.is_shortened(M.norm_title("Winning Eleven 2018"), M.norm_title("PES 2018")))
+
+
+class ChangeReport(unittest.TestCase):
+    def test_diff_reports(self):
+        prev = {"generated_at": "t0", "results": [
+            {"rom_id": 1, "title": "A", "tier": "partial"}, {"rom_id": 2, "title": "B", "tier": "playable"},
+            {"rom_id": 3, "title": "C", "tier": "playable"}]}
+        cur = {"platform": "x", "results": [
+            {"rom_id": 1, "title": "A", "tier": "playable"}, {"rom_id": 3, "title": "C", "tier": "broken"},
+            {"rom_id": 4, "title": "D", "tier": "playable"}]}
+        d = M.diff_reports(prev, cur)
+        self.assertEqual([x["rom_id"] for x in d["added"]], [4])
+        self.assertEqual([x["rom_id"] for x in d["removed"]], [2])
+        self.assertEqual([(x["rom_id"], x["was"]) for x in d["promoted"]], [(1, "partial")])
+        self.assertEqual([(x["rom_id"], x["was"]) for x in d["demoted"]], [(3, "playable")])
+        self.assertIn("first run", M.diff_reports(None, cur)["summary"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

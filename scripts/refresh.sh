@@ -8,6 +8,8 @@
 #       REPORTS_DIR      optional: copy review CSVs here when done (e.g. a NAS mount)
 set -e
 cd "$(dirname "$0")/.."
+mkdir -p reports/csv
+: > reports/csv/CHANGES.txt
 for state in state/*.json; do
   p=$(basename "$state" .json)
   echo "=== $p ==="
@@ -17,7 +19,10 @@ for state in state/*.json; do
   python3 match3.py "$p"
   python3 apply.py "$p" --apply
   python3 report.py "$p"
+  python3 -c "import json;print(json.load(open('reports/$p'+'_changes.json'))['summary'])" >> reports/csv/CHANGES.txt
 done
+echo "--- what changed this run ---"
+cat reports/csv/CHANGES.txt
 if [ -n "$REPORTS_DIR" ] && [ -d "$REPORTS_DIR" ]; then
   cp reports/csv/*.csv reports/csv/*.txt "$REPORTS_DIR"/ 2>/dev/null || true
 fi
