@@ -68,6 +68,36 @@ python3 match.py ps2
 python3 apply.py ps2 --apply
 ```
 
+## Platforms & sources
+
+| Platform | Source | Join key | Notes |
+|---|---|---|---|
+| PS2 | pcsx2.net embedded compat JSON | title | tested-WORKING list; absence ≠ broken |
+| PS3 | rpcs3.net official API export | serial/title_id + title | graded tiers |
+| Xbox 360 | xenia-manager community DB (GitHub raw) | 8-hex title id | Playable/Gameplay/Loads/Unplayable |
+| Switch | archived official yuzu compat list (flathub mirror) | 16-hex title id | 99 = never tested → excluded from collections |
+| Dreamcast | redream.io compatibility table | title | Playable/Starts/Broken |
+| Wii / GameCube | wiki.dolphin-emu.org API | title | behind Anubis proof-of-work bot wall; the fetcher solves it; one API call per title |
+
+No usable machine-readable source found (Dec 2026): Xbox (xemu has no compat
+DB), PSX (DuckStation hosts no public list), PSP (ppsspp.org compat page
+removed), N64 (simple64 list gone), Vita, PS4.
+
+## Pipeline (per platform)
+
+```sh
+python3 fetch_romm.py <platform>      # rom list -> cache/
+python3 fetchers/<source>.py          # compat data -> cache/
+python3 match3.py <platform>          # dry-run report -> reports/
+python3 report.py <platform>          # human review CSVs -> reports/csv/
+# review the CSVs; record verdicts in overrides/<platform>_review.tsv
+python3 apply.py <platform> --apply   # create/sync public collections (needs dry_run: false)
+```
+
+`state/<platform>.json` tracks collection ids + membership; re-running apply
+diffs and syncs only the changes. Untested games are intentionally in NO
+collection.
+
 ## Layout
 
 ```
