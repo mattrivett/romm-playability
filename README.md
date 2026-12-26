@@ -42,6 +42,11 @@ fetch source compat data (cache/)  ->  fetch rom list from RomM (cache/)
   updated by later runs.
 - Keep a current backup of your RomM database before first apply.
 
+## Setup: dedicated user, permissions, API token
+
+See [SETUP.md](SETUP.md) — create a least-privilege RomM user, lock permissions,
+create a scoped API token, and wire the secret. Do this before Quick start.
+
 ## Quick start
 
 ```sh

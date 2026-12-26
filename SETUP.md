@@ -1,0 +1,105 @@
+# Setting up a dedicated RomM user + API token for this tool
+
+Run this once per RomM instance. It gives the automation its own identity — you
+can see exactly what it did, revoke it any time, and it can never act with your
+admin powers.
+
+## 1. Create the user
+
+RomM admin UI → **Users → Create user**:
+
+- Username: anything (e.g. `bot`, `librarian`, `scraper`)
+- Role: **user** (never admin — the tool needs none of that)
+- Set a password (the user only ever authenticates via API token; a password is
+  required but can be long/random/unused). If your RomM uses OIDC, create the
+  user however the provider requires.
+
+## 2. Lock down permissions (Users → edit user)
+
+RomM has two layers and you want least-privilege on BOTH:
+
+**Permission group (dropdown at the top):** pick the most restrictive viewer
+group available. The group is the floor — user overrides can *add* to it but
+usually can't subtract. If the viewer group grants delete/scan/upload and you
+cannot revoke them via overrides, consider creating a custom permission group
+with only what's listed below.
+
+**Permission overrides (Advanced permissions) — exact minimum this tool needs:**
+
+| Entity      | READ | WRITE | DELETE |
+|-------------|:----:|:-----:|:------:|
+| Platforms   |  ✅  |   —   |   —    |
+| Games       |  ✅  |  ✅   |   —    |
+| Collections |  ✅  |  ✅   |   —    |
+| everything else | — |  —  |   —    |
+
+Notes:
+- **Games WRITE** is required: collection membership changes (and any
+  future metadata tweaks) require rom.edit. It does not imply delete.
+- **No DELETE anywhere.** The tool has no delete code path; least-privilege
+  means a leaked token can't either.
+- Verify the result from the API: `GET /api/permissions/me` should show a small
+  grant list (rom.view, rom.edit, collection.view/create/edit, platform.view)
+  and `is_admin: false`.
+
+## 3. Create the API token
+
+Settings (user menu) → **API tokens → Create**:
+
+- Name it after the use (e.g. `playability-pipeline`)
+- Scopes: enable ONLY `me.read`, `roms.read`, `roms.write`, `platforms.read`,
+  `collections.read`, `collections.write`
+- Set an **expiration** unless you have a rotation habit; expired tokens fail
+  loudly instead of leaking silently.
+
+The token is shown once. Note: token scopes AND the per-secret host binding are
+reset whenever you re-create/re-save — re-do both after any rotation.
+
+## 4. Prove the identity before wiring anything
+
+```sh
+export ROMM_BASE_URL="https://romm.example.com"
+curl -s -H "Authorization: Bearer $TOKEN" "$ROMM_BASE_URL/api/users/me"
+# -> expect your bot username, role "user", and the token scopes
+curl -s -H "Authorization: Bearer $TOKEN" "$ROMM_BASE_URL/api/permissions/me"
+# -> expect is_admin false, small grant list
+```
+
+## 5. Give the agent access (OpenClaw secret store)
+
+Store the token as a protected secret and bind it to your RomM host
+(HTTPS only — the egress proxy never substitutes secrets into plain-HTTP
+destinations):
+
+```
+openclaw secrets store set ROMM_API_TOKEN --allow-host romm.example.com
+```
+
+If it is re-saved later, the host binding is cleared — re-run the same command.
+For agents running where the egress proxy can't help (plain-HTTP LAN setups),
+the fallback is storing it as an agent-readable `env` entry; prefer HTTPS.
+
+## 6. Protect your human collections (config.yaml)
+
+```sh
+curl -s -H "Authorization: Bearer $TOKEN" "$ROMM_BASE_URL/api/collections"
+```
+
+List any pre-existing collection ids in `safety.existing_collection_ids`.
+The apply stage refuses to touch those ids. (If the bot user can't see them at
+all — collections are per-user private by default — you get a second natural
+layer of protection.)
+
+## 7. Local config
+
+Copy the sample values into `config.local.yaml` (git-ignored):
+
+```yaml
+romm:
+  base_url: "https://romm.example.com"
+safety:
+  dry_run: true    # keep true until you have reviewed a dry-run report
+```
+
+The token itself is never stored in a repo file — it is read from the
+`ROMM_API_TOKEN` environment variable.
