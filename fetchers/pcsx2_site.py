@@ -75,7 +75,9 @@ def main():
         if blob: break
     if blob is None:
         raise SystemExit("embedded compat JSON not found — site layout changed")
-    data = json.loads(blob.encode().decode("unicode_escape"))
+    # blob is a JS single-quoted string literal holding JSON. Only unescape the JS
+    # quote escapes; unicode_escape would decode UTF-8 bytes as Latin-1 (mojibake).
+    data = json.loads(blob.replace("\\'", "'"))
     out = f"{ROOT}/cache/pcsx2_compat.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     json.dump(data, open(out, "w"))

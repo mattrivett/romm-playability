@@ -15,7 +15,7 @@ v2 -> v3 fixes (from manual audit of v2 report):
   - fuzzy floor 0.90 with year guard; review band 0.78-0.90.
 """
 import json
-import os, os, re, sys, difflib, unicodedata
+import os, re, sys, difflib, unicodedata
 from collections import Counter, defaultdict
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -185,7 +185,9 @@ def load_source(platform):
                 by_title[norm_title(e["name"])].append(e)
         return by_title, {}, (lambda e: tier_map.get(e.get("status"), "untested"))
     if platform in ("wii", "ngc"):
-        ratings = json.load(open(f"{ROOT}/cache/dolphin_ratings.json"))
+        rf = f"{ROOT}/cache/dolphin_ratings.json"
+        # absent cache (e.g. CI skips the Dolphin fetch) => no source data, not a crash
+        ratings = json.load(open(rf)) if os.path.exists(rf) else {}
         # dolphin wiki infobox stars: 5 Perfect, 4 Great, 3 Okay, 2 Bad, 1 Unplayable
         tier_map = {5: "playable", 4: "playable", 3: "partial", 2: "partial", 1: "broken"}
         by_title = defaultdict(list)
@@ -294,23 +296,23 @@ def main():
                 done = True; break
         if done: continue
 
-        best, bs, bestk = None, 0.0, None
+        best, bs, bestk, best_probe = None, 0.0, None, ""
         for probe in probes:
             for k in src_keys:
                 if abs(len(k) - len(probe)) > max(8, len(probe) // 3): continue
                 if conflict_years(probe, k): continue
                 s = difflib.SequenceMatcher(None, probe, k).ratio()
-                if s > bs: bs, best, bestk = s, by_title[k][0], k
+                if s > bs: bs, best, bestk, best_probe = s, by_title[k][0], k, probe
         demoted = None
         if best and bs >= 0.90:
-            ta, tb = probe.split() if probes else [], bestk.split()
+            ta, tb = best_probe.split(), bestk.split()
             ja = len(set(ta) & set(tb)) / max(1, len(set(ta) | set(tb))) if ta or tb else 0
-            if sport_conflict(probe, bestk):
+            if sport_conflict(best_probe, bestk):
                 bs = 0.0  # different sport codes (NHL vs NFL) are never typos
             elif 0.90 <= bs < 0.97 and ja < 0.55:
                 # high char-ratio but low token overlap = shared franchise prefix
                 # only ("Yu-Gi-Oh! GX Tag Force" vs "Yu-Gi-Oh! Beginning of Destiny")
-                demoted = (probe, best, bestk)
+                demoted = (best_probe, best, bestk)
                 bs = 0.0
         if demoted:
             review.append({"rom_id": r["id"], "rom_title": name or fname,

@@ -18,7 +18,7 @@ so membership is explicit):
 Read config.yaml; requires cache + reports present (run fetch + match first).
 """
 import json
-import os, os, re, sys, time, urllib.parse, urllib.request
+import os, re, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 import os.path as _op
@@ -33,13 +33,29 @@ TOKEN = os.environ.get("ROMM_API_TOKEN", "")
 def load_cfg():
     import os.path
     path = f"{ROOT}/config.local.yaml" if os.path.exists(f"{ROOT}/config.local.yaml") else f"{ROOT}/config.yaml"
-    txt = open(path).read()
-    # minimal flat parse of the two keys we gate on
-    m = re.search(r"dry_run:\s*(true|false)", txt)
-    dry = (m.group(1) == "true") if m else True
-    m2 = re.search(r"existing_collection_ids:\s*\[([^\]]*)\]", txt)
+    # strip comments, then match only at line start (a comment can't flip the gate)
+    lines = [re.sub(r"\s+#.*$", "", l) for l in open(path).read().splitlines()]
+    lines = [l for l in lines if not l.lstrip().startswith("#")]
+    txt = "\n".join(lines)
+    vals = re.findall(r"^\s*dry_run:\s*(true|false)\s*$", txt, re.M)
+    # fail-safe: missing, or ANY true => dry run
+    dry = (not vals) or any(v == "true" for v in vals)
+    m2 = re.search(r"^\s*existing_collection_ids:\s*\[([^\]]*)\]", txt, re.M)
     frozen = [int(x) for x in re.findall(r"\d+", m2.group(1))] if m2 else []
     return {"dry_run": dry, "existing_collection_ids": frozen}
+
+MAX_SHRINK = 0.30   # abort if a tier loses more than this fraction of members in one run
+MIN_PREV = 20       # ...only enforced when the tier had at least this many members
+
+def save_state(state_path, state):
+    os.makedirs(os.path.dirname(state_path), exist_ok=True)
+    tmp = state_path + ".tmp"
+    json.dump(state, open(tmp, "w"), indent=1)
+    os.replace(tmp, state_path)
+
+def shrink_violation(prev_n, new_n):
+    """True when a sync would remove an implausible share of a tier (bad fetch/match)."""
+    return prev_n >= MIN_PREV and (prev_n - new_n) / prev_n > MAX_SHRINK
 
 def romm(method, path, body=None, form=None, params=None):
     url = BASE + path
@@ -66,6 +82,8 @@ def main():
         print("SAFETY: not applying (dry_run and/or --apply missing). Use reports/ output to review first.")
         sys.exit(0)
 
+    if not TOKEN:
+        raise SystemExit("ROMM_API_TOKEN is not set")
     rep = json.load(open(f"{ROOT}/reports/{platform}_dryrun_v3.json"))
     state_path = f"{ROOT}/state/{platform}.json"
     state = json.load(open(state_path)) if os.path.exists(state_path) else {"collection_ids": {}, "members": {}}
@@ -75,6 +93,18 @@ def main():
     want = {"playable": set(), "partial": set(), "broken": set()}
     for r in rep["results"]:
         if r["tier"] in want: want[r["tier"]].add(r["rom_id"])
+
+    # preflight: no tracked collection may be on the frozen list; no tier may collapse
+    allow_shrink = "--allow-shrink" in sys.argv
+    for tier, cid in state["collection_ids"].items():
+        if cid in cfg["existing_collection_ids"]:
+            raise SystemExit(f"SAFETY: state tracks frozen collection id {cid}; aborting")
+    for tier in want:
+        prev_n = len(state["members"].get(tier, []))
+        if shrink_violation(prev_n, len(want[tier])) and not allow_shrink:
+            raise SystemExit(f"SAFETY: tier '{tier}' would shrink {prev_n} -> {len(want[tier])} "
+                             f"(> {int(MAX_SHRINK*100)}%). Looks like a bad fetch/match; "
+                             f"inspect reports/, then rerun with --allow-shrink if legitimate.")
 
     names = {"playable": f"{platform.upper()} - Playable", "partial": f"{platform.upper()} - Partial",
              "broken": f"{platform.upper()} - Not Playable"}
@@ -88,6 +118,7 @@ def main():
             if cid in cfg["existing_collection_ids"]:
                 raise SystemExit(f"SAFETY: created id {cid} collides with frozen list; aborting")
             state["collection_ids"][tier] = cid
+            save_state(state_path, state)   # persist immediately: never orphan a collection
             print(f"created virtual collection '{name}' id={cid} (public)")
         cur = set(state["members"].get(tier, []))
         to_add = sorted(want[tier] - cur)
@@ -97,9 +128,9 @@ def main():
         for chunk_i in range(0, len(to_del), 200):
             romm("DELETE", f"/api/collections/{cid}/roms", body={"rom_ids": to_del[chunk_i:chunk_i+200]})
         state["members"][tier] = sorted(want[tier])
+        save_state(state_path, state)
         print(f"{name}: members {len(want[tier])} (+{len(to_add)} / -{len(to_del)})")
-    os.makedirs(os.path.dirname(state_path), exist_ok=True)
-    json.dump(state, open(state_path, "w"), indent=1)
+    save_state(state_path, state)
     print("state ->", state_path)
 
 if __name__ == "__main__":
