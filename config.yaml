@@ -75,6 +75,9 @@ platforms:
   psvita:
     romm_platform_id: 320          # EXAMPLE - verify for your instance
     source: vita3k_issues
+  xbox:
+    romm_platform_id: 444          # EXAMPLE - verify for your instance
+    source: xemu_site
 
 matching:
   serial_priority: true    # serial/CRC first, normalized-title fallback

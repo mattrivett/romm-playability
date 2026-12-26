@@ -77,10 +77,10 @@ python3 apply.py ps2 --apply
 | Xbox 360 | xenia-manager community DB (GitHub raw) | 8-hex title id | Playable/Gameplay/Loads/Unplayable |
 | Switch | archived official yuzu compat list (flathub mirror) | 16-hex title id | 99 = never tested → excluded from collections |
 | Dreamcast | redream.io compatibility table | title | Playable/Starts/Broken |
+| Xbox | xemu.app compat.json (discovered via site JS) | title (+8-hex id in url) | Perfect/Playable/Starts/Intro/Broken |
 | Wii / GameCube | wiki.dolphin-emu.org API | title | behind Anubis proof-of-work bot wall; the fetcher solves it; one API call per title |
 
-No usable machine-readable source found (Dec 2026): Xbox (xemu has no compat
-DB), PSX (DuckStation hosts no public list), PSP (ppsspp.org compat page
+No usable machine-readable source found (Dec 2026): PSX (DuckStation hosts no public list), PSP (ppsspp.org compat page
 removed), N64 (simple64 list gone), Vita, PS4.
 
 ## Pipeline (per platform)

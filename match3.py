@@ -173,6 +173,16 @@ def load_source(platform):
             if e.get("title_id"): by_serial.setdefault(e["title_id"].upper(), e)
             if e.get("title"): by_title[norm_title(e["title"])].append(e)
         return by_title, by_serial, (lambda e: tier_map.get(e.get("status"), "untested"))
+    if platform == "xbox":
+        entries = json.load(open(f"{ROOT}/cache/xemu_compat.json"))
+        tier_map = {"Perfect": "playable", "Playable": "playable", "Starts": "partial",
+                    "Intro": "broken", "Broken": "broken"}
+        by_title = defaultdict(list)
+        for e in entries:
+            if e.get("name"):
+                e = dict(e); e["title"] = e["name"]
+                by_title[norm_title(e["name"])].append(e)
+        return by_title, {}, (lambda e: tier_map.get(e.get("status"), "untested"))
     if platform in ("wii", "ngc"):
         ratings = json.load(open(f"{ROOT}/cache/dolphin_ratings.json"))
         # dolphin wiki infobox stars: 5 Perfect, 4 Great, 3 Okay, 2 Bad, 1 Unplayable
