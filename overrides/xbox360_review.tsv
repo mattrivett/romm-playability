@@ -1,69 +1,71 @@
 # owner reviews ingested 2026-12-26 from xbox360_REVIEW.csv
-block	127129
-force	127174	DanceDanceRevolution
-force	127218	Disney High School Musical 3 - Senior Year Dance!
-block	127268
-block	127270
-block	127271
-block	127272
-block	127273
-block	127274
-block	127276
-block	127278
-block	127280
-block	127281
-block	127282
-block	127283
-block	127285
-block	127284
-force	127363	Hasbro Family Game Night
-block	127238
-block	127392
-block	127452
-block	127453
-block	127454
-block	127455
-block	127456
-block	127493
-block	127521
-block	127523
-block	127583
-block	127587
-block	127592
-block	127593
-block	127594
-block	127595
-block	127596
-block	127597
-block	127598
-block	127585
-block	127586
-block	127588
-block	127589
-block	127602
-block	127603
-block	127604
-block	127605
-block	127606
-block	127607
-block	127608
-block	127609
-block	127612
-block	127613
-block	127614
-block	127615
-block	127616
-block	127617
-block	127618
-block	127619
-block	127573
-block	127574
-block	127575
-block	127576
-block	127577
-block	127579
-block	127629
-block	127222
-block	127547
-block	127789
-force	127817	The Walking Dead: Season 2
+# migrated from rom_id keys by scripts/migrate_overrides.py
+action	key	src_title	note
+block	file:Cabela's North American Adventures (USA).iso
+force	file:Dance Masters (USA).iso	DanceDanceRevolution
+force	file:Disney Sing It - High School Musical 3 - Senior Year (USA).iso	Disney High School Musical 3 - Senior Year Dance!
+block	file:Experience Disc Version 1.4, The (USA).iso
+block	file:Experience Disc Version 1.5V3, The (USA) (En,Fr,Es).iso
+block	file:Experience Disc Version 1.6, The (USA) (En,Fr,Es).iso
+block	file:Experience Disc Version 2.1, The (USA).iso
+block	file:Experience Disc Version 2.2, The (USA) (En,Fr,Es).iso
+block	file:Experience Disc Version 3.3, The (USA) (En,Fr,Es).iso
+block	file:Experience Disc Version 4.2, The (USA) (En,Es).iso
+block	file:Experience Disc Version 5.0.2, The (USA) (En,Fr,Es).iso
+block	file:Experience Disc Version 5.2, The (USA).iso
+block	file:Experience Disc Version 5.3, The (USA).iso
+block	file:Experience Disc Version 5.4, The (USA).iso
+block	file:Experience Disc Version 6.0, The (USA).iso
+block	file:Experience Disc Version 6.6, The (USA).iso
+block	file:Experience Disc Version 6.4, The (USA).iso
+force	file:Hasbro Family Game Night Fun Pack (USA).iso	Hasbro Family Game Night
+block	file:DreamWorks How to Train Your Dragon 2 (USA).iso
+block	file:Just Dance 2014 (USA).iso
+block	file:Major League Baseball 2K6 (USA) (Rev 1).iso
+block	file:Major League Baseball 2K6 (USA).iso
+block	file:Major League Baseball 2K7 (USA).iso
+block	file:Major League Baseball 2K8 (USA).iso
+block	file:Major League Baseball 2K9 (USA).iso
+block	file:N3II - Ninety-Nine Nights (USA) (En,Ja,Fr,De,Es,It,Ko).iso
+block	file:NHL 2K7 (USA).iso
+block	file:NHL 2K9 (USA, Europe) (En,Fr,De,Es,It).iso
+block	file:Official Xbox Magazine Game Disc 54e (USA).iso
+block	file:Official Xbox Magazine Game Disc 67 (USA).iso
+block	file:Official Xbox Magazine Game Disc 72 (USA).iso
+block	file:Official Xbox Magazine Game Disc 73 (USA).iso
+block	file:Official Xbox Magazine Game Disc 74 (USA).iso
+block	file:Official Xbox Magazine Game Disc 75 (USA).iso
+block	file:Official Xbox Magazine Game Disc 76 (USA).iso
+block	file:Official Xbox Magazine Game Disc 77 (USA).iso
+block	file:Official Xbox Magazine Game Disc 78 (USA).iso
+block	file:Official Xbox Magazine Game Disc 65 (USA).iso
+block	file:Official Xbox Magazine Game Disc 66 (USA).iso
+block	file:Official Xbox Magazine Game Disc 68 (USA).iso
+block	file:Official Xbox Magazine Game Disc 69 (USA).iso
+block	file:Official Xbox Magazine Game Disc 82 (USA).iso
+block	file:Official Xbox Magazine Game Disc 83 (USA).iso
+block	file:Official Xbox Magazine Game Disc 84 (USA).iso
+block	file:Official Xbox Magazine Game Disc 85 (USA).iso
+block	file:Official Xbox Magazine Game Disc 86 (USA).iso
+block	file:Official Xbox Magazine Game Disc 87 (USA).iso
+block	file:Official Xbox Magazine Game Disc 88 (USA).iso
+block	file:Official Xbox Magazine Game Disc 89 (USA).iso
+block	file:Official Xbox Magazine Game Disc 92 (USA).iso
+block	file:Official Xbox Magazine Game Disc 93 (USA).iso
+block	file:Official Xbox Magazine Game Disc 94 (USA).iso
+block	file:Official Xbox Magazine Game Disc 95 (USA).iso
+block	file:Official Xbox Magazine Game Disc 96 (USA).iso
+block	file:Official Xbox Magazine Game Disc 97 (USA).iso
+block	file:Official Xbox Magazine Game Disc 98 (USA).iso
+block	file:Official Xbox Magazine Game Disc 99 (USA).iso
+block	file:Official Xbox Magazine Game Disc 122 (USA).iso
+block	file:Official Xbox Magazine Game Disc 123 (USA).iso
+block	file:Official Xbox Magazine Game Disc 124 (USA).iso
+block	file:Official Xbox Magazine Game Disc 125 (USA).iso
+block	file:Official Xbox Magazine Game Disc 126 (USA).iso
+block	file:Official Xbox Magazine Game Disc 128 (USA).iso
+block	file:PES 2010 - Pro Evolution Soccer (USA) (En,Es).iso
+block	file:Disney-Pixar Ratatouille (USA).iso
+block	file:Nickelodeon Teenage Mutant Ninja Turtles - Danger of the Ooze (USA, Europe).iso
+block	file:Tropico 3 (USA, Europe) (En,Fr,De,Es,It).iso
+force	file:Walking Dead, The - Season Two - A Telltale Games Series (USA, Europe).iso	The Walking Dead: Season 2

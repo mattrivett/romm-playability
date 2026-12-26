@@ -16,6 +16,9 @@ Transient failures (http errors, challenge pages) are NOT cached, so the next
 run retries them; "no-rating" (page exists, no infobox rating) is cached.
 """
 import hashlib, http.cookiejar, json, os, re, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common  # noqa: E402
+
 import urllib.error, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -97,7 +100,19 @@ def fetch_rating(game_title):
         return None, "challenge"
     return None, "no-rating"
 
+SOURCE = "dolphin_wiki"
+RAW = f"{ROOT}/cache/dolphin_ratings.json"
+# wiki infobox stars: 5 Perfect, 4 Great, 3 Okay, 2 Bad, 1 Unplayable
+TIER_MAP = {5: "playable", 4: "playable", 3: "partial", 2: "partial", 1: "broken"}
+
+def normalize(raw):
+    # raw = {queried title: stars(int) | "no-rating"}; only rated pages are entries
+    return [common.entry([t], f"{v}-star", TIER_MAP[v])
+            for t, v in raw.items() if isinstance(v, int) and v in TIER_MAP]
+
 def main():
+    if common.from_cache_requested():
+        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     titles = {}
     for f in ("roms_wii", "roms_ngc"):
@@ -117,6 +132,7 @@ def main():
         if os.environ.get("CI"):
             print("SKIP dolphin (CI): wiki bot-wall policy-blocks datacenter "
                   "IPs; run this fetcher from a residential connection")
+            common.write_source(SOURCE, [], skipped="bot-wall policy block (CI/datacenter IP)")
             return
         raise SystemExit("could not clear bot challenge")
     d, err = fetch_rating("Mario Kart Wii")
@@ -138,7 +154,8 @@ def main():
             json.dump(out, open(f"{ROOT}/cache/dolphin_ratings.json", "w"))
         pass
         time.sleep(0.25)
-    json.dump(out, open(f"{ROOT}/cache/dolphin_ratings.json", "w"))
+    common.save_raw(RAW, out)
+    common.write_source(SOURCE, normalize(out))
     from collections import Counter
     print("ratings:", dict(Counter(str(v) for v in out.values())))
 

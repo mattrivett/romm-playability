@@ -1,19 +1,21 @@
 # owner reviews ingested 2026-12-26 from switch_REVIEW.csv
-force	4270	Atelier Lydie & Suelle ~The Alchemists and the Mysterious Paintings~
-block	26197
-block	4297
-block	4299
-force	4318	Coffee Talk Episode 2: Hibiscus & Butterfly
-force	4335	Cadence of Hyrule – Crypt of the NecroDancer Featuring The Legend of Zelda
-block	4345
-block	4346
-force	4353	The End Is Nigh
-block	4474
-block	4377
-force	4396	Mega Man Battle Network Legacy Collection Vol. 1
-block	4406
-force	4446	Shin Megami Tensei V
-force	4447	Snipperclips – Cut it out, together!
-block	4461
-block	4467
-force	4494	Xenoblade Chronicles 2
+# migrated from rom_id keys by scripts/migrate_overrides.py
+action	key	src_title	note
+force	file:Atelier_Lydie_&_Suelle_-_The_Alchemists_and_the_Mysterious_Paintings_(Europe,_USA)_[Trimmed].xci	Atelier Lydie & Suelle ~The Alchemists and the Mysterious Paintings~
+block	file:Blasphemous 2.xci
+block	file:Castlevania Dominus Collection.xci
+block	file:Cat Quest III.xci
+force	file:Coffee Talk + Coffee Talk Episode 2 Hibiscus and Butterfly.xci	Coffee Talk Episode 2: Hibiscus & Butterfly
+force	file:Crypt of the NecroDancer.xci	Cadence of Hyrule – Crypt of the NecroDancer Featuring The Legend of Zelda
+block	file:Diablo (devilutionx-switch 1.3.0) Nintendo Switch port [RUS+ENG][NSP]
+block	file:Diablo (devilutionx-switch) Nintendo Switch port [RUS+ENG][NSP]
+force	file:End_is_Nigh,_The_(USA)_[Trimmed].xci	The End Is Nigh
+block	file:The Legend of Zelda Echoes of Wisdom.xci
+block	file:Luigis Mansion 2 HD.xci
+force	file:Mega Man Battle Network Legacy Collection.xci	Mega Man Battle Network Legacy Collection Vol. 1
+block	file:Monster Hunter Stories.xci
+force	file:Shin Megami Tensei V Vengeance.xci	Shin Megami Tensei V
+force	file:Snipperclips_Plus_-_Cut_it_Out,_Together_(World)_(En,Ja,Fr,De,Es,It,Nl)_(Rev_1)_[Trimmed].xci	Snipperclips – Cut it out, together!
+block	file:Super Mario Bros Wonder.xci
+block	file:Super Monkey Ball Banana Rumble.xci
+force	file:Xenoblade_2_(Japan)_(En,Ja)_[Trimmed].xci	Xenoblade Chronicles 2

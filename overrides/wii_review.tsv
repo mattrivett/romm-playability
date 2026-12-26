@@ -1,39 +1,41 @@
 # owner reviews ingested 2026-12-26 from wii_REVIEW.csv
-block	26852
-block	26903
-block	26911
-block	26981
-force	27025	Disney Sing It: High School Musical 3 - Senior Year
-block	27121
-force	41649	Family Party: 30 Great Games
-force	41650	Family Party: 30 Great Games
-force	41660	Final Fantasy Crystal Chronicles
-force	41661	Final Fantasy Crystal Chronicles
-block	41707
-force	41760	Hasbro Family Game Night 2
-force	41761	Hasbro Family Game Night 2
-block	41807
-block	41808
-block	41831
-block	41833
-block	41857
-block	41894
-block	41895
-block	41897
-block	41908
-block	42023
-block	42041
-block	42075
-force	42108	Dora's Big Birthday Adventure
-block	42126
-block	42171
-block	42242
-block	42243
-block	42246
-block	42249
-block	42263
-block	42276
-block	42411
-block	42454
-block	42455
-force	42476	Transformers: The Game
+# migrated from rom_id keys by scripts/migrate_overrides.py
+action	key	src_title	note
+block	file:Bionicle Heroes (USA).rvz
+block	file:Cabela's Outdoor Adventures 2010 (USA).rvz
+block	file:Call of Duty - Modern Warfare - Reflex (USA) (En,Fr).rvz
+block	file:Dance Dance Revolution - Hottest Party (USA).rvz
+force	file:Disney High School Musical 3 - Senior Year Dance! (USA) (En,Fr,Es).rvz	Disney Sing It: High School Musical 3 - Senior Year
+block	file:EA Sports Active 2 - Personal Trainer (USA) (En,Fr,Es).rvz
+force	file:Family Party - 30 Great Games - Outdoor Fun (USA) (En,Fr,Es).rvz	Family Party: 30 Great Games
+force	file:Family Party - 30 Great Games - Winter Fun (USA) (En,Fr,Es).rvz	Family Party: 30 Great Games
+force	file:Final Fantasy Crystal Chronicles - Echoes of Time (USA) (En,Fr,Es).rvz	Final Fantasy Crystal Chronicles
+force	file:Final Fantasy Crystal Chronicles - The Crystal Bearers (USA) (En,Fr,Es).rvz	Final Fantasy Crystal Chronicles
+block	file:Gold's Gym - Dance Workout (USA) (En,Fr,Es).rvz
+force	file:Hasbro Family Game Night Fun Pack (USA).rvz	Hasbro Family Game Night 2
+force	file:Hasbro Family Game Night Value Pack (USA).rvz	Hasbro Family Game Night 2
+block	file:Iron Man 2 (USA) (En,Fr,Es) (Walmart).rvz
+block	file:Iron Man 2 (USA) (En,Fr,Es).rvz
+block	file:Just Dance - Disney Party 2 (USA) (En,Fr,Es).rvz
+block	file:Just Dance - Summer Party (USA) (En,Fr,Es).rvz
+block	file:Karaoke Revolution Glee (USA) (En,Fr,Es).rvz
+block	file:LEGO Rock Band (USA) (En,Fr,Es).rvz
+block	file:LEGO Star Wars III - The Clone Wars (USA) (En,Fr,Es) (Rev 1).rvz
+block	file:LEGO Star Wars III - The Clone Wars (USA) (En,Fr,Es).rvz
+block	file:Little League World Series Baseball - Double Play (USA).rvz
+block	file:Movie Games (USA) (En,Fr,Es).rvz
+block	file:MySims Collection (USA) (En,Fr,Es).rvz
+block	file:Need for Speed - Carbon (USA).rvz
+force	file:Nickelodeon Dora's Big Birthday Adventure (USA).rvz	Dora's Big Birthday Adventure
+block	file:Nickelodeon iCarly (USA) (En,Fr).rvz
+block	file:Paws & Claws - Pet Vet (USA) (En,Fr,Es).rvz
+block	file:Rayman - Raving Rabbids - TV Party (USA) (En,Fr,Es) (Rev 1).rvz
+block	file:Rayman - Raving Rabbids - TV Party (USA) (En,Fr,Es).rvz
+block	file:Rayman - Raving Rabbids 2 (USA) (En,Fr,Es) (Rev 1).rvz
+block	file:Rayman - Raving Rabbids 2 (USA) (En,Fr,Es).rvz
+block	file:Remington Super Slam Hunting - North America (USA).rvz
+block	file:Rock Band - Country Track Pack 2 (USA).rvz
+block	file:Super Mario All-Stars (USA).rvz
+block	file:Tom Clancy's Ghost Recon (USA) (En,Fr,Es).rvz
+block	file:Tom Clancy's Splinter Cell - Double Agent (USA) (En,Fr,Es).rvz
+force	file:Transformers Prime - The Game (USA) (En,Fr).rvz	Transformers: The Game

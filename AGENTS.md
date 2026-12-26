@@ -43,8 +43,9 @@ require an agent — see README.md; this file is for whoever edits the code.
 - Python 3.9+, **stdlib only** — no venv, no pip, works in minimal containers and on a NAS.
 - Everything fetched goes under `cache/` (git-ignored) with fetch time recorded.
 - Reports in `reports/`, applied state in `state/`, human-auditable TSVs in `mapping/` and `overrides/` (overrides always win over source verdicts).
-- overrides/<platform>_review.tsv is the human verdict ledger:
-  `force<TAB>rom_id<TAB>source_title` pins a match; `block<TAB>rom_id` vetoes one forever.
+- overrides/<platform>_review.tsv is the human verdict ledger (header line required):
+  force<TAB>file:<fs_name><TAB>source_title pins a match; block<TAB>file:<fs_name> vetoes one forever.
+  Keys may also be sha1:/md5:/crc:; never key new rows on rom_id (renumbers on rescan).
   Append with a provenance comment; never rewrite history rows.
 
 ## Safety guards added in review (2026-12-26)
@@ -54,3 +55,15 @@ require an agent — see README.md; this file is for whoever edits the code.
 - Known bias: when several source entries share a normalized title, match3 takes the BEST tier (regions/versions can overstate Playable). Revisit if verdicts look rosy.
 - Tier maps live in match3.py load_source(); config.yaml only supplies romm_platform_id.
 - Dolphin fetcher doesn't cache transient errors (retried next run); region tags are stripped from page titles.
+
+## Architecture (2026-12-26 refactor)
+- Source adapters: every fetchers/<source>.py writes cache/source_<source>.json in ONE normalized shape
+  (titles[], ids[], status, tier) - see fetchers/common.py. Status->tier maps (TIER_MAP) live in each adapter.
+  "--from-cache" rebuilds the normalized file from the raw cache offline. Platform->source = "source:" in config.yaml.
+  match3.load_source() is generic; a missing source file is an error (CI dolphin writes an empty "skipped" source).
+- Overrides (overrides.py): header action<TAB>key<TAB>src_title<TAB>note; keys file:<fs_name> (default),
+  sha1:/md5:/crc:, or legacy id:. Stale keys and force titles missing from the source are printed and recorded
+  in the report under override_problems. scripts/migrate_overrides.py converted the old rom_id files.
+- apply.py plans against LIVE RomM membership (GET /api/collections/{id} -> rom_ids), not state/. A deleted
+  collection is recreated; a tracked id whose name changed aborts; drift vs state/ is reported; membership is
+  verified after sync. Without --apply (or with dry_run) it prints the read-only plan.

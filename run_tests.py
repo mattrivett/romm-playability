@@ -84,13 +84,115 @@ class ApplyGuards(unittest.TestCase):
             A.ROOT = old
 
 
-class SourceLoad(unittest.TestCase):
-    def test_dolphin_missing_cache_is_empty_not_crash(self):
-        import os
-        if os.path.exists(os.path.join(M.ROOT, "cache", "dolphin_ratings.json")):
-            self.skipTest("real cache present")
-        by_title, _, _ = M.load_source("wii")
-        self.assertEqual(len(by_title), 0)
+class SourceFormat(unittest.TestCase):
+    def test_entry_normalizes_ids_and_titles(self):
+        import sys, os
+        sys.path.insert(0, os.path.join(M.ROOT, "fetchers"))
+        import common
+        e = common.entry([" Halo 3 ", "", "Halo 3"], "Playable", "playable", ids=["4d53-07e6", None])
+        self.assertEqual(e["titles"], ["Halo 3"])
+        self.assertEqual(e["ids"], ["4D5307E6"])
+
+    def test_adapters_normalize_raw_samples(self):
+        import sys, os
+        sys.path.insert(0, os.path.join(M.ROOT, "fetchers"))
+        import rpcs3_api, dolphin_wiki, yuzu_compat
+        raw = {"results": {"BLUS-30001": {"status": "Ingame", "patchsets": [{"packages": [
+            {"titles": [{"title": "Resistance"}]}]}]}}}
+        e = rpcs3_api.normalize(raw)[0]
+        self.assertEqual((e["titles"], e["ids"], e["tier"]), (["Resistance"], ["BLUS30001"], "partial"))
+        d = dolphin_wiki.normalize({"Mario Kart Wii": 4, "Foo": "no-rating", "Bar": 1})
+        self.assertEqual(sorted((x["titles"][0], x["tier"]) for x in d),
+                         [("Bar", "broken"), ("Mario Kart Wii", "playable")])
+        y = yuzu_compat.normalize([{"title": "ARMS", "compatibility": 0,
+                                    "releases": [{"id": "01009B500007C000"}]}])[0]
+        self.assertEqual((y["ids"], y["tier"]), (["01009B500007C000"], "playable"))
+
+    def test_load_source_reads_normalized_file(self):
+        import json, os, tempfile, plat_config
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "cache"))
+        json.dump({"schema": 1, "source": "fake", "skipped": None, "entries": [
+            {"titles": ["Halo 3"], "ids": ["4D5307E6"], "status": "Playable", "tier": "playable"}]},
+            open(os.path.join(d, "cache", "source_fake.json"), "w"))
+        old_root, old_src = M.ROOT, plat_config.source
+        try:
+            M.ROOT = d; plat_config.source = lambda p: "fake"
+            by_title, by_serial, tier_of, meta = M.load_source("whatever")
+            self.assertIn("halo 3", by_title)
+            self.assertEqual(tier_of(by_serial["4D5307E6"]), "playable")
+            os.remove(os.path.join(d, "cache", "source_fake.json"))
+            with self.assertRaises(SystemExit):
+                M.load_source("whatever")   # missing source is an error, not "no verdicts"
+        finally:
+            M.ROOT, plat_config.source = old_root, old_src
+
+
+class Overrides(unittest.TestCase):
+    def _write(self, text):
+        import overrides, tempfile, os
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "overrides"))
+        open(os.path.join(d, "overrides", "x_review.tsv"), "w").write(text)
+        self._old = overrides.ROOT; overrides.ROOT = d
+        return overrides
+
+    def tearDown(self):
+        import overrides
+        if hasattr(self, "_old"): overrides.ROOT = self._old
+
+    def test_resolve_by_file_and_hash_and_stale(self):
+        ov = self._write("# c\naction\tkey\tsrc_title\tnote\n"
+                         "force\tfile:Halo (USA).iso\tHalo\n"
+                         "block\tsha1:ABCDEF\n"
+                         "block\tfile:Gone (USA).iso\n")
+        roms = [{"id": 1, "fs_name": "Halo (USA).iso"}, {"id": 2, "fs_name": "x.iso", "sha1": "abcdef"}]
+        forced, blocked, probs = ov.resolve(ov.load("x"), roms)
+        self.assertEqual(forced, {1: "Halo"}); self.assertEqual(blocked, {2})
+        self.assertEqual([p["kind"] for p in probs], ["stale-key"])
+
+    def test_block_wins_conflict(self):
+        ov = self._write("action\tkey\tsrc_title\tnote\nforce\tid:1\tHalo\nblock\tfile:a.iso\n")
+        forced, blocked, probs = ov.resolve(ov.load("x"), [{"id": 1, "fs_name": "a.iso"}])
+        self.assertEqual((forced, blocked), ({}, {1}))
+        self.assertEqual(probs[0]["kind"], "force-and-block")
+
+    def test_old_rom_id_format_rejected(self):
+        ov = self._write("block\t81087\t\n")
+        with self.assertRaises(SystemExit):
+            ov.load("x")
+
+
+class ApplyPlan(unittest.TestCase):
+    def _plan(self, live, state, frozen=()):
+        import apply as A
+        old = A.get_collection
+        A.get_collection = lambda cid: live.get(cid)
+        try:
+            rep = {"results": [{"rom_id": 1, "tier": "playable"}, {"rom_id": 2, "tier": "playable"}]}
+            return A.build_plan("xbox", rep, state, {"existing_collection_ids": list(frozen)})
+        finally:
+            A.get_collection = old
+
+    def test_plan_uses_live_membership_and_reports_drift(self):
+        state = {"collection_ids": {"playable": 7}, "members": {"playable": [1, 9]}}
+        live = {7: {"name": "XBOX - Playable", "rom_ids": [1, 5]}}
+        t = self._plan(live, state)[0]
+        self.assertEqual((t["add"], t["remove"]), ([2], [5]))   # diff vs RomM, not state
+        self.assertEqual((t["drift_extra"], t["drift_missing"]), ([5], [9]))
+
+    def test_deleted_collection_is_recreated(self):
+        state = {"collection_ids": {"playable": 7}, "members": {"playable": [1]}}
+        t = self._plan({}, state)[0]
+        self.assertIsNone(t["cid"]); self.assertEqual(t["add"], [1, 2])
+
+    def test_renamed_collection_aborts(self):
+        state = {"collection_ids": {"playable": 7}, "members": {}}
+        with self.assertRaises(SystemExit):
+            self._plan({7: {"name": "Someone's Favorites", "rom_ids": []}}, state)
+
+    def test_frozen_id_aborts(self):
+        state = {"collection_ids": {"playable": 7}, "members": {}}
+        with self.assertRaises(SystemExit):
+            self._plan({7: {"name": "XBOX - Playable", "rom_ids": []}}, state, frozen=[7])
 
 
 if __name__ == "__main__":

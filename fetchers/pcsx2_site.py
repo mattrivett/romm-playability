@@ -9,7 +9,10 @@ runtime bundle each run. Output: cache/pcsx2_compat.json (list of
 Known caveat: dataset is a tested-WORKING list (98% Playable/Perfect).
 Absence from it is NOT evidence of unplayability.
 """
-import json, os, re, time, urllib.request
+import json, os, re, time, urllib.request, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common  # noqa: E402
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64; rv:132.0) Gecko/20100101 Firefox/132.0"}
@@ -28,7 +31,20 @@ def get(url, tries=4):
             time.sleep(2 + 2 * i)   # Cloudflare serves transient 404/429s; back off
     raise last
 
+SOURCE = "pcsx2_site"
+RAW = f"{ROOT}/cache/pcsx2_compat.json"
+# NOTE: tested-WORKING list; absence is not evidence of breakage.
+TIER_MAP = {"Perfect": "playable", "Playable": "playable", "Ingame": "partial",
+            "Menus": "partial", "Nothing": "broken", "Bootable": "broken", "Intro": "broken"}
+
+def normalize(raw):
+    return [common.entry([e.get("title")], e.get("status"), TIER_MAP.get(e.get("status"), "untested"),
+                         ids=[e.get("serial")], region=e.get("region"))
+            for e in raw if e.get("title")]
+
 def main():
+    if common.from_cache_requested():
+        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
     html = get("https://pcsx2.net/compat/")
     rt = re.search(r'src=(/assets/js/runtime~main\.[a-f0-9]+\.js)', html)
     if not rt:
@@ -80,7 +96,8 @@ def main():
     data = json.loads(blob.replace("\\'", "'"))
     out = f"{ROOT}/cache/pcsx2_compat.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
-    json.dump(data, open(out, "w"))
+    common.save_raw(out, data)
+    common.write_source(SOURCE, normalize(data))
     from collections import Counter
     print(f"pcsx2: {len(data)} entries -> {out}")
     print("status distribution:", dict(Counter(d.get("status") for d in data)))

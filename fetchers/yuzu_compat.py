@@ -11,20 +11,38 @@ Verified against known titles (MK8D=2/Okay, ARMS=0/Perfect, BotW=1/Great).
 
 Output: cache/yuzu_compat.json
 """
-import json, os, urllib.request
+import json, os, urllib.request, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common  # noqa: E402
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 URL = "https://raw.githubusercontent.com/flathub/org.yuzu_emu.yuzu/master/compatibility_list.json"
 
+SOURCE = "yuzu_compat"
+RAW = f"{ROOT}/cache/yuzu_compat.json"
+# yuzu CompatibilityStates: 0 Perfect,1 Great,2 Okay,3 Bad,4 Unplayable,5 Crashes,99 Not tested
+TIER_MAP = {0: "playable", 1: "playable", 2: "partial", 3: "partial",
+            4: "broken", 5: "broken", 99: "untested"}
+
+def normalize(raw):
+    return [common.entry([e.get("title")], e.get("compatibility"),
+                         TIER_MAP.get(e.get("compatibility"), "untested"),
+                         ids=[r.get("id") for r in (e.get("releases") or [])])
+            for e in raw if e.get("title") or e.get("releases")]
+
 def main():
+    if common.from_cache_requested():
+        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
     req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
     with NOPROXY.open(req, timeout=60) as r:
         data = json.load(r)
     out = f"{ROOT}/cache/yuzu_compat.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
-    json.dump(data, open(out, "w"))
+    common.save_raw(out, data)
+    common.write_source(SOURCE, normalize(data))
     from collections import Counter
     print(f"yuzu: {len(data)} entries -> {out}")
     print("rating distribution:", dict(Counter(e.get("compatibility") for e in data)))

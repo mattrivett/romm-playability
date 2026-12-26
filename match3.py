@@ -114,119 +114,56 @@ def subset_direction(probe, src):
     return True, "mixed"
 
 def load_source(platform):
-    """Return (by_title, by_serial, tier_of). Raises if cache missing."""
-    if platform == "ps2":
-        entries = json.load(open(f"{ROOT}/cache/pcsx2_compat.json"))
-        tier_map = {"Perfect": "playable", "Playable": "playable", "Ingame": "partial",
-                    "Menus": "partial", "Nothing": "broken", "Bootable": "broken", "Intro": "broken"}
-        by_title = defaultdict(list)
-        for e in entries:
-            by_title[norm_title(e["title"])].append(e)
-        return by_title, {}, (lambda e: tier_map.get(e.get("status"), "untested"))
-    if platform == "ps3":
-        raw = json.load(open(f"{ROOT}/cache/rpcs3_v1.json"))["results"]
-        tier_map = {"Playable": "playable", "Ingame": "partial", "Intro": "broken",
-                    "Nothing": "broken", "Not Testable": "broken"}
-        by_serial = {}
-        by_title = defaultdict(list)
-        for s, e in raw.items():
-            titles = []
-            for ps in (e.get("patchsets") or []):
-                for pkg in (ps.get("packages") or []):
-                    for t in (pkg.get("titles") or []):
-                        if t.get("title"): titles.append(t["title"])
-            main_t = titles[0] if titles else ""
-            e2 = dict(e); e2["title"] = main_t; e2["_serial"] = s
-            by_serial[s.replace("-", "")] = e2
-            for tt in dict.fromkeys(titles):
-                by_title[norm_title(tt)].append(e2)
-        return by_title, by_serial, (lambda e: tier_map.get(e.get("status"), "untested"))
-    if platform == "xbox360":
-        entries = json.load(open(f"{ROOT}/cache/xenia_canary.json"))
-        # Playable = fully playable; Gameplay = playable w/ issues; Loads = menu only
-        tier_map = {"Playable": "playable", "Gameplay": "partial", "Loads": "broken",
-                    "Unplayable": "broken", "Unknown": "untested"}
-        by_serial, by_title = {}, defaultdict(list)
-        for e in entries:
-            eid = (e.get("id") or "").upper()
-            if eid: by_serial.setdefault(eid, e)
-            if e.get("title"): by_title[norm_title(e["title"])].append(e)
-        return by_title, by_serial, (lambda e: tier_map.get(e.get("state"), "untested"))
-    if platform == "switch":
-        entries = json.load(open(f"{ROOT}/cache/yuzu_compat.json"))
-        # yuzu CompatibilityStates: 0 Perfect,1 Great,2 Okay,3 Bad,4 Unplayable,5 Crashes,99 Not tested
-        tier_map = {0: "playable", 1: "playable", 2: "partial", 3: "partial",
-                    4: "broken", 5: "broken", 99: "untested"}
-        by_serial, by_title = {}, defaultdict(list)
-        for e in entries:
-            for rel in (e.get("releases") or []):
-                tid = (rel.get("id") or "").upper()
-                if tid: by_serial.setdefault(tid, e)
-            if e.get("title"): by_title[norm_title(e["title"])].append(e)
-        return by_title, by_serial, (lambda e: tier_map.get(e.get("compatibility"), "untested"))
-    if platform == "psvita":
-        entries = json.load(open(f"{ROOT}/cache/vita3k_compat.json"))
-        # Vita3K issue state labels
-        tier_map = {"Playable": "playable", "Ingame +": "partial", "Ingame -": "partial",
-                    "Intro": "broken", "Bootable": "broken"}
-        by_serial, by_title = {}, defaultdict(list)
-        for e in entries:
-            if e.get("title_id"): by_serial.setdefault(e["title_id"].upper(), e)
-            if e.get("title"): by_title[norm_title(e["title"])].append(e)
-        return by_title, by_serial, (lambda e: tier_map.get(e.get("status"), "untested"))
-    if platform == "xbox":
-        entries = json.load(open(f"{ROOT}/cache/xemu_compat.json"))
-        tier_map = {"Perfect": "playable", "Playable": "playable", "Starts": "partial",
-                    "Intro": "broken", "Broken": "broken"}
-        by_title = defaultdict(list)
-        for e in entries:
-            if e.get("name"):
-                e = dict(e); e["title"] = e["name"]
-                by_title[norm_title(e["name"])].append(e)
-        return by_title, {}, (lambda e: tier_map.get(e.get("status"), "untested"))
-    if platform in ("wii", "ngc"):
-        rf = f"{ROOT}/cache/dolphin_ratings.json"
-        # absent cache (e.g. CI skips the Dolphin fetch) => no source data, not a crash
-        ratings = json.load(open(rf)) if os.path.exists(rf) else {}
-        # dolphin wiki infobox stars: 5 Perfect, 4 Great, 3 Okay, 2 Bad, 1 Unplayable
-        tier_map = {5: "playable", 4: "playable", 3: "partial", 2: "partial", 1: "broken"}
-        by_title = defaultdict(list)
-        for t, stars in ratings.items():
-            if stars in tier_map:
-                by_title[norm_title(t)].append({"title": t, "status": f"{stars}-star"})
-        return by_title, {}, (lambda e: tier_map.get(int(e.get("status", "0").split("-")[0]), "untested"))
-    if platform == "dreamcast":
-        entries = json.load(open(f"{ROOT}/cache/redream_compat.json"))
-        tier_map = {"Playable": "playable", "Starts": "partial", "Menus": "partial",
-                    "Broken": "broken"}
-        by_title = defaultdict(list)
-        for e in entries:
-            by_title[norm_title(e["title"])].append(e)
-        return by_title, {}, (lambda e: tier_map.get(e.get("status"), "untested"))
-    raise SystemExit(f"no source loader for platform: {platform}")
+    """Return (by_title, by_serial, tier_of, meta) from cache/source_<src>.json.
+
+    Every adapter writes the same normalized shape (see fetchers/common.py), so
+    there is no per-platform code here. Raises if the source file is missing.
+    """
+    import plat_config
+    src = plat_config.source(platform)
+    path = f"{ROOT}/cache/source_{src}.json"
+    if not os.path.exists(path):
+        raise SystemExit(f"{platform}: {path} missing - run fetchers/{src}.py "
+                         f"(or fetchers/{src}.py --from-cache to rebuild from the raw cache)")
+    with open(path) as f:
+        doc = json.load(f)
+    if doc.get("schema") != 1:
+        raise SystemExit(f"{path}: unsupported schema {doc.get('schema')!r}; re-run the fetcher")
+    if doc.get("skipped"):
+        print(f"WARNING {platform}: source {src} was skipped at fetch time ({doc['skipped']}); "
+              f"it has no verdicts")
+    by_title, by_serial = defaultdict(list), {}
+    for e in doc["entries"]:
+        e = dict(e)
+        e["title"] = e["titles"][0] if e["titles"] else ""
+        for i in e["ids"]:
+            by_serial.setdefault(i, e)
+        for t in dict.fromkeys(e["titles"]):
+            k = norm_title(t)
+            if k: by_title[k].append(e)
+    meta = {"source": src, "fetched_at": doc.get("fetched_at"), "skipped": doc.get("skipped"),
+            "entries": len(doc["entries"])}
+    return by_title, by_serial, (lambda e: e["tier"]), meta
 
 
 def main():
     platform = sys.argv[1] if len(sys.argv) > 1 else "ps2"
     roms = json.load(open(f"{ROOT}/cache/roms_{platform}.json"))
-    by_title, by_serial, tier_of = load_source(platform)
+    by_title, by_serial, tier_of, source_meta = load_source(platform)
     for lst in by_title.values():
         # best tier first: a game may appear under several source titles/regions
         order = {"playable": 0, "partial": 1, "broken": 2, "untested": 3}
         lst.sort(key=lambda e: order.get(tier_of(e), 4))
 
     src_keys = list(by_title.keys())
-    # human overrides: overrides/<platform>_review.tsv  cols: action<TAB>rom_id<TAB>src_title
-    forced, blocked = {}, set()
-    ovf = f"{ROOT}/overrides/{platform}_review.tsv"
-    if os.path.exists(ovf):
-        for line in open(ovf):
-            parts = line.rstrip("\n").split("\t")
-            if len(parts) < 2 or parts[0].startswith("#"): continue
-            action, rid = parts[0], int(parts[1])
-            if action == "block": blocked.add(rid)
-            elif action == "force" and len(parts) >= 3:
-                forced[rid] = parts[2].replace("\\n", "\n")
+    # human verdict ledger (overrides.py): keyed on file name / hash, not rom_id
+    import overrides
+    forced, blocked, ov_problems = overrides.resolve(overrides.load(platform), roms)
+    for prob in ov_problems:
+        if prob["kind"] == "stale-key":
+            print(f"STALE override (line {prob['line']}): {prob['action']} {prob['key']} - matches no rom")
+        else:
+            print(f"override conflict: rom {prob['rom_id']} is both forced and blocked ({prob['note']})")
 
     src_keys = list(by_title.keys())
     results, unmatched, review, accessory = [], [], [], []
@@ -249,6 +186,10 @@ def main():
             cand = (by_title.get(key) or [None])[0]
             if cand is not None:
                 emit(r, None, cand, "override-ok"); continue
+            ov_problems.append({"kind": "force-title-not-in-source", "rom_id": rid,
+                                "src_title": forced[rid]})
+            print(f"override: force for rom {rid} names {forced[rid]!r}, not in source; "
+                  f"falling back to automatic matching")
 
         if by_serial:
             serial = (r.get("title_id") or "").replace("-", "").upper()
@@ -339,7 +280,8 @@ def main():
     print(f"{platform}: roms={len(roms)} matched={matched} ({100*matched/len(roms):.1f}%) "
           f"unmatched={len(unmatched)} review={len(review)} accessory={len(accessory)}")
     print("tiers:", dict(tiers)); print("methods:", dict(ways))
-    rep = {"platform": platform, "roms": len(roms), "matched": matched, "tiers": dict(tiers),
+    rep = {"platform": platform, "source": source_meta, "override_problems": ov_problems,
+           "roms": len(roms), "matched": matched, "tiers": dict(tiers),
            "methods": dict(ways), "results": results, "accessory": accessory,
            "unmatched_full": unmatched, "review_full": review,
            "unmatched_sample": unmatched[:80], "review": review[:80]}

@@ -1,24 +1,26 @@
 # owner reviews ingested 2026-12-26 from dreamcast_REVIEW.csv
-force	1388	4 Wheel Thunder
-force	1389	AeroWings 2 - Airstrike
-force	1393	Alone in the Dark - The New Nightmare
-force	1394	Alone in the Dark - The New Nightmare
-force	1398	Army Men - Sarge's Heroes
-force	38568	Ao no 6-gou - Saigetsu Hito o Matazu - Time and Tide
-force	38571	Bokomu no Tatsujin
-force	1416	Confidential Mission
-force	107341	102 Dalmatians - Puppies to the Rescue
-force	1446	European Super League
-force	1460	Fatal Fury - Mark of the Wolves
-force	1459	Fighting Force 2
-force	1479	House of the Dead 2, The
-force	1443	ESPN International Track & Field
-force	1495	Last Blade 2, The - Heart of the Samurai
-force	1498	MDK 2
-force	1510	Metropolis Street Racer
-force	1499	MTV Sports - Skateboarding Featuring Andy Macdonald
-block	107426
-force	38618	Super Puzzle Fighter IIX for Matching Service
-force	38619	Super Puzzle Fighter IIX for Matching Service
-force	107441	TimeStalkers
-block	107459
+# migrated from rom_id keys by scripts/migrate_overrides.py
+action	key	src_title	note
+force	file:4 Wheel Thunder v1.002 (2000)(Midway)(US)[!].chd	4 Wheel Thunder
+force	file:AeroWings 2 - Airstrike v1.001 (2000)(Crave)(US)[!].chd	AeroWings 2 - Airstrike
+force	file:Alone in the Dark - The New Nightmare v1.000 (2001)(Infogrames)(US)(Disc 1 of 2)[!].CD1	Alone in the Dark - The New Nightmare
+force	file:Alone in the Dark - The New Nightmare v1.000 (2001)(Infogrames)(US)(Disc 2 of 2)[!].CD2	Alone in the Dark - The New Nightmare
+force	file:Army Men - Sarge's Heroes v1.001 (2000)(Midway)(US)[!].chd	Army Men - Sarge's Heroes
+force	file:Blue Submarine No. 6 - Time and Tide (Japan) [T-En by Rolly & RafaGam & Esperknight B6] [n].chd	Ao no 6-gou - Saigetsu Hito o Matazu - Time and Tide
+force	file:Boko Dream Master (Japan) [T-En by AnimatedAF v1] [i] [n].chd	Bokomu no Tatsujin
+force	file:Confidential Mission v1.004 (2001)(Sega)(US)(M5)[!].chd	Confidential Mission
+force	file:102 Dalmatians - Puppies to the Rescue (Unknown) (Beta).zip	102 Dalmatians - Puppies to the Rescue
+force	file:European Super League v1.002 (2001)(Virgin)(PAL)(M6)[!].chd	European Super League
+force	file:Fatal Fury - Mark of the Wolves v0.800 (2001)(Agetec)(US)[!].chd	Fatal Fury - Mark of the Wolves
+force	file:Fighting Force 2 v1.000 (1999)(Eidos)(US)[!][9S].chd	Fighting Force 2
+force	file:House of the Dead 2, The v1.001 (1999)(Sega)(US)[!][13S].chd	House of the Dead 2, The
+force	file:ESPN International Track & Field v1.001 (2000)(Konami)(US)[!].chd	ESPN International Track & Field
+force	file:Last Blade 2, The - Heart of the Samurai v1.002 (2001)(Agetec)(US)[!].chd	Last Blade 2, The - Heart of the Samurai
+force	file:MDK 2 v1.100 (2000)(Interplay)(US)[!].chd	MDK 2
+force	file:Metropolis Street Racer v1.010 (2000)(Sega)(US)[!].chd	Metropolis Street Racer
+force	file:MTV Sports - Skateboarding Featuring Andy Macdonald v1.002 (2000)(THQ)(US)[!].chd	MTV Sports - Skateboarding Featuring Andy Macdonald
+block	file:Shadow Gangs (World) (Aftermarket) (Unl).zip
+force	file:Super Street Fighter II X for Matching Service (Japan) [T-En by ComradeSnarky].chd	Super Puzzle Fighter IIX for Matching Service
+force	file:Super Street Fighter II X for Matching Service (Japan) [T-En by ComradeSnarky] [Remixed].chd	Super Puzzle Fighter IIX for Matching Service
+force	file:Time Stalkers (Unknown) (Beta) (2000-04-11).zip	TimeStalkers
+block	file:Xeno Crisis (World) (Digital) (Aftermarket) (Unl).zip

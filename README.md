@@ -102,31 +102,39 @@ python3 apply.py <platform> --apply   # create/sync public collections (needs dr
 ```
 
 `state/<platform>.json` tracks collection ids + membership; re-running apply
-diffs and syncs only the changes. Untested games are intentionally in NO
+reads the live membership from RomM first, syncs only the changes, and
+verifies the result. Run without --apply to see that plan read-only. Untested games are intentionally in NO
 collection.
 
 ## Layout
 
 ```
-config.yaml          sample config: platform map, tier maps, match thresholds,
+config.yaml          sample config: platform -> RomM id + source adapter, thresholds,
                      safety guards (dry_run, never-touch collection ids)
 config.local.yaml    your real values (git-ignored)
 plat_config.py       platform slug -> RomM platform id, from the config
 fetch_romm.py        fetch + slim rom list per platform -> cache/roms_<p>.json
 fetchers/            one adapter per compat source (pcsx2_site, rpcs3_api,
                      xenia_canary, yuzu_compat, redream_compat, vita3k_issues,
-                     xemu_site, dolphin_wiki)
+                     xemu_site, dolphin_wiki). Each writes the normalized
+                     cache/source_<name>.json (fetchers/common.py) and takes
+                     --from-cache to rebuild it offline from the raw download
 match3.py            offline matcher: cache sources x cache roms ->
                      reports/<p>_dryrun_v3.json (never touches RomM)
 report.py            renders human review CSVs -> reports/csv/
 apply.py             opt-in write stage: public virtual collections per tier,
-                     membership diffed against state/ (never deletes roms)
+                     membership diffed against LIVE RomM collections (never
+                     deletes roms). Without --apply it prints a read-only plan
 scripts/refresh.sh   full pipeline for every platform in state/
 cache/               raw data snapshots (git-ignored)
 reports/             dry-run reports + review CSVs (git-ignored)
 state/<p>.json       collection ids + last-applied membership (idempotency)
 overrides/<p>_review.tsv   human verdict ledger (always wins over sources):
-                     force<TAB>rom_id<TAB>source_title  |  block<TAB>rom_id
+                     header: action<TAB>key<TAB>src_title<TAB>note
+                     force<TAB>file:<fs_name><TAB>source_title | block<TAB>file:<fs_name>
+                     (keys: file:, sha1:, md5:, crc:; stale keys are reported)
+overrides.py         loads/resolves the ledger
+scripts/migrate_overrides.py   one-shot conversion from the old rom_id format
 ```
 
 ## What the sources actually tell you (known caveats)

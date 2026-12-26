@@ -11,16 +11,8 @@ cd "$(dirname "$0")/.."
 for state in state/*.json; do
   p=$(basename "$state" .json)
   echo "=== $p ==="
-  case "$p" in
-    ps2) python3 fetchers/pcsx2_site.py ;;
-    ps3) python3 fetchers/rpcs3_api.py ;;
-    xbox360) python3 fetchers/xenia_canary.py ;;
-    switch) python3 fetchers/yuzu_compat.py ;;
-    dreamcast) python3 fetchers/redream_compat.py ;;
-    psvita) python3 fetchers/vita3k_issues.py ;;
-    wii|ngc) python3 fetchers/dolphin_wiki.py ;;
-    xbox) python3 fetchers/xemu_site.py ;;
-  esac
+  src=$(python3 plat_config.py source "$p")
+  python3 "fetchers/$src.py"
   python3 fetch_romm.py "$p"
   python3 match3.py "$p"
   python3 apply.py "$p" --apply
