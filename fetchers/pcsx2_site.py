@@ -44,43 +44,35 @@ def main():
     if not m:
         raise SystemExit("compat page chunk list not found — site layout changed")
     ids = re.findall(r'n\.e\("(\d+)"\)', m.group(1))
-    # resolve hashes from runtime chunk-hash map
-    maps = re.findall(r'\{[0-9]{3,5}:"[a-f0-9]{8}"(?:,[0-9]{3,5}:"[a-f0-9]{8}")*\}', runtime)
-    hashes = {}
+    # runtime.js carries id->name and id->hash maps; which is which varies by build,
+    # so collect every map value per chunk id and try URL combinations.
+    maps = re.findall(r'\{[0-9]{3,8}:"[a-z0-9]{6,8}"(?:,[0-9]{3,8}:"[a-z0-9]{6,8}")*\}', runtime)
+    vals = {}
     for mp in maps:
         for cid in ids:
-            h = re.search(r'(?<![0-9])%s:"([a-f0-9]{8})"' % cid, mp)
-            if h: hashes[cid] = h.group(1)
+            h = re.search(r'(?<![0-9])%s:"([a-z0-9]{6,8})"' % cid, mp)
+            if h and h.group(1) not in vals.setdefault(cid, []):
+                vals[cid].append(h.group(1))
     blob = None
     for cid in ids:
-        if cid not in hashes: continue
-        # webpack URL = <name>:<hash> -> "<name>.<hash>.js" where name==id's mapped name;
-        # empirical working pattern: iterate both map outputs as (name,hash) pairs
-        for cand in {f"{cid}.{hashes[cid]}.js", f"{hashes[cid]}.{hashes[cid]}.js"}:
+        vv = vals.get(cid, [])
+        cands = []
+        for a in vv:
+            for b in vv:
+                cands += [f"{a}.{b}.js"]
+                if a != b: cands += [f"{b}.{a}.js"]
+            cands += [f"{a}.js", f"{cid}.{a}.js", f"{a}.{cid}.js"]
+        for cand in dict.fromkeys(cands):
             try:
-                src = get(f"https://pcsx2.net/assets/js/{cand}")
+                src = get(f"https://pcsx2.net/assets/js/{cand}", tries=2)
             except Exception:
                 continue
             m2 = re.search(r'\d+:function\(t\)\{t\.exports=JSON\.parse\(\'(\[.*?)\'\)', src)
-            if m2 and '"status"' in m2.group(1):
-                blob = m2.group(1); break
+            if m2 and '"status"' in m2.group(1) and '"title"' in m2.group(1):
+                blob = m2.group(1)
+                print(f"compat dataset in chunk {cand}")
+                break
         if blob: break
-    if blob is None:
-        # fallback: try the direct "name.hash" combos using both maps
-        name_map = {}
-        for mp in re.findall(r'\{[0-9]{3,5}:"[a-z0-9]{6,8}"(?:,[0-9]{3,5}:"[a-z0-9]{6,8}")*\}', runtime):
-            for cid in ids:
-                h = re.search(r'(?<![0-9])%s:"([a-z0-9]{6,8})"' % cid, mp)
-                if h: name_map[cid] = h.group(1)
-        for cid in ids:
-            if cid in name_map and cid in hashes:
-                try:
-                    src = get(f"https://pcsx2.net/assets/js/{name_map[cid]}.{hashes[cid]}.js")
-                except Exception:
-                    continue
-                m2 = re.search(r'\d+:function\(t\)\{t\.exports=JSON\.parse\(\'(\[.*?)\'\)', src)
-                if m2 and '"status"' in m2.group(1):
-                    blob = m2.group(1); break
     if blob is None:
         raise SystemExit("embedded compat JSON not found — site layout changed")
     data = json.loads(blob.encode().decode("unicode_escape"))
