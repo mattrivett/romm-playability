@@ -23,6 +23,8 @@ def romm_get(path, params=None):
 def slim(r):
     return {"id": r["id"], "name": r.get("name"), "fs_name": r.get("fs_name"),
             "fs_name_no_ext": r.get("fs_name_no_ext"), "fs_name_no_tags": r.get("fs_name_no_tags"),
+            "title_id": r.get("title_id"), "md5": r.get("md5_hash"), "sha1": r.get("sha1_hash"),
+            "crc": r.get("crc_hash"),
             "files": [f.get("name") for f in (r.get("files") or [])][:5]}
 
 def main():
