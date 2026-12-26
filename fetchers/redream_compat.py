@@ -5,12 +5,26 @@ Server-rendered HTML table: region flag | title | issues | status.
 Statuses: Playable / Starts / Broken / Menus. Same title repeats per region.
 Output: cache/redream_compat.json  [{title, region, status}]
 """
-import html, json, os, re, urllib.request
+import html, json, os, re, urllib.request, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common  # noqa: E402
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
+SOURCE = "redream_compat"
+RAW = f"{ROOT}/cache/redream_compat.json"
+TIER_MAP = {"Playable": "playable", "Starts": "partial", "Menus": "partial", "Broken": "broken"}
+
+def normalize(raw):
+    return [common.entry([e.get("title")], e.get("status"), TIER_MAP.get(e.get("status"), "untested"),
+                         region=e.get("region"))
+            for e in raw if e.get("title")]
+
 def main():
+    if common.from_cache_requested():
+        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
     req = urllib.request.Request("https://redream.io/compatibility",
                                  headers={"User-Agent": "Mozilla/5.0"})
     with NOPROXY.open(req, timeout=60) as r:
@@ -27,7 +41,8 @@ def main():
                         "issues": cells[2]})
     out = f"{ROOT}/cache/redream_compat.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
-    json.dump(entries, open(out, "w"))
+    common.save_raw(out, entries)
+    common.write_source(SOURCE, normalize(entries))
     from collections import Counter
     uniq = len({e["title"] for e in entries})
     print(f"redream: {len(entries)} rows ({uniq} unique titles) -> {out}")

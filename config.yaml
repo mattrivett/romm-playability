@@ -1,5 +1,7 @@
 # romm-playability configuration
 # Copy to config.local.yaml (git-ignored) for your own values.
+# NOTE: status->tier maps live in match3.py load_source(); collection names in
+# apply.py. Only romm_platform_id is read from platforms: below.
 
 romm:
   # Your RomM base URL. MUST be HTTPS if the client's secret comes from an
@@ -19,43 +21,15 @@ safety:
   # Find yours: GET <base_url>/api/collections
   existing_collection_ids: []
 
-normalized_tiers:
-  - playable
-  - playable-issues
-  - partial
-  - broken
-  - untested
 
 
 platforms:
   ps2:
     romm_platform_id: 464          # EXAMPLE - verify for your instance
     source: pcsx2_site
-    tier_map:
-      Perfect: playable
-      Playable: playable
-      Ingame: partial
-      Menus: partial
-      Nothing: broken
-      Bootable: broken
-      Intro: broken
-    collections:
-      playable: "{Platform} — Playable"
-      partial: "{Platform} — Partial"
-      broken: "{Platform} — Not Playable"
   ps3:
     romm_platform_id: 315          # EXAMPLE - verify for your instance
     source: rpcs3_api
-    tier_map:
-      Playable: playable
-      Ingame: partial
-      Intro: broken
-      Nothing: broken
-      "Not Testable": broken
-    collections:
-      playable: "{Platform} — Playable"
-      partial: "{Platform} — Partial"
-      broken: "{Platform} — Not Playable"
   xbox360:
     romm_platform_id: 445          # EXAMPLE - verify for your instance
     source: xenia_canary

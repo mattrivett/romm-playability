@@ -1,12 +1,14 @@
 # owner reviews ingested 2026-12-26 from ngc_REVIEW.csv
-block	1600
-block	1618
-block	1657
-block	1679
-block	1681
-block	40063
-block	1944
-block	2049
-block	2134
-block	2143
-block	2144
+# migrated from rom_id keys by scripts/migrate_overrides.py
+action	key	src_title	note
+block	file:Bionicle Heroes (USA) (Rev 1).rvz
+block	file:Cabela's Outdoor Adventures (USA).rvz
+block	file:Disney Sports - Basketball (USA).rvz
+block	file:Donkey Konga (USA).rvz
+block	file:Donkey Konga 2 (USA).rvz
+block	file:Metal Gear Solid - The Twin Snakes - Special Disc (Japan) [T-En by AfroJackX v1.0.0].zip
+block	file:Need for Speed - Carbon (USA).rvz
+block	file:Shonen Jump's One Piece - Grand Battle (USA).rvz
+block	file:Tom Clancy's Ghost Recon (USA).rvz
+block	file:Tom Clancy's Splinter Cell - Double Agent (USA) (En,Fr,Es) (Disc 1).rvz
+block	file:Tom Clancy's Splinter Cell - Double Agent (USA) (En,Fr,Es) (Disc 2).rvz

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Stage 1: fetch RomM roms for a platform -> cache/roms_<platform>.json (resumable)."""
 import json
-import os, os, sys, time, urllib.parse, urllib.request
+import os, sys, time, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-BASE = os.environ.get("ROMM_BASE_URL") or "https://romm.example.com"
+import plat_config
+BASE = plat_config.base_url()
 TOKEN = os.environ.get("ROMM_API_TOKEN", "")
 KEEP = {"id", "name", "fs_name", "fs_name_no_ext", "fs_name_no_tags", "files"}
 
@@ -29,6 +30,7 @@ def slim(r):
             "files": [f.get("name") for f in (r.get("files") or [])][:5]}
 
 def main():
+    if not TOKEN: raise SystemExit("ROMM_API_TOKEN is not set")
     platform = sys.argv[1]
     import plat_config; platform_id = plat_config.platform_id(platform)
     out = f"{ROOT}/cache/roms_{platform}.json"

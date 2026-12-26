@@ -1,22 +1,24 @@
 # owner reviews ingested 2026-12-26 from xbox_REVIEW.csv
-force	87768	All-Star Baseball 2003 featuring Derek Jeter
-force	87769	All-Star Baseball 2004 featuring Derek Jeter
-force	87770	All-Star Baseball 2005 featuring Derek Jeter
-block	87859
-block	87891
-block	87925
-force	87923	Dead or Alive 1 Ultimate
-force	87924	Dead or Alive 1 Ultimate
-block	87941
-block	88597
-block	88015
-force	88056	The Godfather
-force	88071	Gunvalkyrie
-block	88087
-force	88098	The Hobbit: The Prelude to the Lord of the Rings
-block	88245
-force	88421	Outlaw Volleyball
-force	87774	American McGee Presents Scrapland
-force	88555	Splat Magazine Renegade Paintball
-force	88335	Nickelodeon SpongeBob SquarePants in: Battle for Bikini Bottom
-force	88732	X-Men 2: Wolverine's Revenge
+# migrated from rom_id keys by scripts/migrate_overrides.py
+action	key	src_title	note
+force	file:All-Star Baseball 2003 featuring Derek Jeter (USA).iso	All-Star Baseball 2003 featuring Derek Jeter
+force	file:All-Star Baseball 2004 featuring Derek Jeter (USA).iso	All-Star Baseball 2004 featuring Derek Jeter
+force	file:All-Star Baseball 2005 featuring Derek Jeter (USA).iso	All-Star Baseball 2005 featuring Derek Jeter
+block	file:Capcom Classics Collection Vol. 1 (USA, Europe).iso
+block	file:Conflict - Global Terror (USA).iso
+block	file:Dead or Alive 2 Ultimate (USA, Japan) (En,Ja).iso
+force	file:Dead or Alive 1 Ultimate (USA) (Beta).iso	Dead or Alive 1 Ultimate
+force	file:Dead or Alive 1 Ultimate (USA, Japan) (En,Ja).iso	Dead or Alive 1 Ultimate
+block	file:Digimon World 4 (USA).iso
+block	file:TOCA Race Driver 3 (USA, Europe) (En,Fr,De,Es,It).iso
+block	file:Fatal Frame II - Crimson Butterfly - Director's Cut (USA).iso
+force	file:Godfather, The - The Game (USA).iso	The Godfather
+force	file:Gun Valkyrie (USA) (En,Ja).iso	Gunvalkyrie
+block	file:Harry Potter and the Sorcerer's Stone (USA) (En,Es).iso
+force	file:Hobbit, The - The Prelude to the Lord of the Rings (USA, Asia).iso	The Hobbit: The Prelude to the Lord of the Rings
+block	file:MotoGP (USA).iso
+force	file:Outlaw Volleyball - Red Hot (USA).iso	Outlaw Volleyball
+force	file:American McGee Presents Scrapland (USA, Europe).iso	American McGee Presents Scrapland
+force	file:Splat Magazine Renegade Paintball (USA, Europe).iso	Splat Magazine Renegade Paintball
+force	file:Nickelodeon SpongeBob SquarePants - Battle for Bikini Bottom (USA).iso	Nickelodeon SpongeBob SquarePants in: Battle for Bikini Bottom
+force	file:X2 - Wolverine's Revenge (USA).iso	X-Men 2: Wolverine's Revenge

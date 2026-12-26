@@ -1,113 +1,115 @@
 # merged human verdicts for ps2 (latest review round 2026-12-26)
-block	81087	
-block	81172	
-block	81222	
-block	81226	
-force	81255	Beatdown - Fist of Vengeance
-block	81265	
-force	81292	NTRA Breeders Cup - World Thoroughbred Championship
-force	81313	Karaoke Revolution - Country
-block	81320	
-block	81328	
-block	81371	
-force	81392	Crash Bandicoot - Nitro Kart 
-block	81409	
-block	81428	
-force	81446	Def Jam - Fight for New York
-block	81473	
-force	81494	Disney Pixar - Cars - Mater-National
-block	81501	
-force	81507	Dot Hack GU Volume 1 - Rebirth
-block	81508	
-force	81509	Dot Hack GU Volume 2 - Reminisce
-force	81510	Dot Hack GU Volume 3 - Redemption
-block	81520	
-block	81559	
-block	81562	
-force	81572	Eve of Extinction
-force	81576	College Hoops 2K5
-block	81582	
-block	81583	
-force	81591	ESPN Winter X Games Snowboarding 2002
-block	81667	
-force	81752	Midway Arcade Treasures
-force	81771	Godfather, The
-force	81773	Godfather, The
-force	81780	Gradius 5
-force	81821	Guitar Hero - Rocks the 80's
-block	81846	
-force	81954	Rise to Honor
-block	81965	
-block	81970	
-force	81971	Karaoke Revolution - American Idol
-block	81972	
-block	81974	
-force	81980	Killer 7
-block	81989	
-force	82032	Island Xtreme Stunts
-block	82090	
-force	82099	Pimp My Ride
-force	82157	Matt Hoffman - Pro BMX 2
-block	82213	
-block	82282	
-block	82283	
-block	82286	
-block	82287	
-block	82288	
-block	82289	
-block	82290	
-block	82291	
-force	82303	AFL Live 2003
-force	82310	NBA Street 3
-block	82313	
-block	82319	
-block	82320	
-block	82325	
-block	82341	
-block	82347	
-force	82349	NFL Headcoach
-block	82356	
-force	82361	NHL 2K5
-block	82363	
-force	82370	NHL Hitz 2002
-force	82451	Nitro Bike
-block	82541	
-block	82542	
-block	82543	
-block	82544	
-block	82545	
-block	82546	
-force	82547	Pacman Fever
-block	82600	
-force	82619	Run Like Hell
-force	82633	Ratchet & Clank 3 - Up Your Arsenal
-force	82637	Rayman Revolution
-force	82651	Real Fishing 3
-force	82716	Street Racing Syndicate
-force	82717	Socom US Navy Seals
-force	82718	Socom US Navy Seals
-force	82719	Street Racing Syndicate
-force	82749	Sea World - Shamu's Deep Sea Adventure
-block	82763	
-force	82822	Singstar 80's
-block	82824	
-block	82844	
-force	82861	Soul Calibur II
-force	82862	Soul Calibur III
-force	82883	Spy Hunter
-force	82886	Spy Hunter 2
-force	82896	Star Ocean 3 - Till the End of Time
-block	82938	
-force	83018	Nightmare Before Christmas - Oogie's Revenge
-force	86481	Battle Stadium
-force	86484	Battle Stadium
-force	86506	Final Fantasy X-2 International Version + Last Mission
-force	86511	World Soccer Winning Eleven 8: Asia Championship
-force	86527	Pipo Saru 2001
-force	86532	Sega Ages 2500 Volume 01 - Phantasy Star - Generation 1
-block	86543	
-block	86654	
-force	86669	World Destruction League - War Jets
-block	86677	
-block	86682	
-force	86694	X-Men 3 - The Official Game
+# migrated from rom_id keys by scripts/migrate_overrides.py
+action	key	src_title	note
+block	file:100 Bullets (USA) (Proto) (2004-06-30).iso
+block	file:American Chopper (USA).iso
+block	file:Backyard Baseball '10 (USA).iso
+block	file:Backyard Baseball (USA).iso
+force	file:Beat Down - Fists of Vengeance (USA).iso	Beatdown - Fist of Vengeance
+block	file:Bigs 2, The (USA).iso
+force	file:Breeders' Cup - World Thoroughbred Championships (USA) (En,Fr,De,Es).iso	NTRA Breeders Cup - World Thoroughbred Championship
+force	file:CMT Presents - Karaoke Revolution - Country (USA).iso	Karaoke Revolution - Country
+block	file:Cabela's Dangerous Hunts (USA).iso
+block	file:Cabela's Outdoor Adventures (USA).iso
+block	file:College Hoops 2K7 (USA).iso
+force	file:Crash Nitro Kart (USA).iso	Crash Bandicoot - Nitro Kart 
+block	file:DDRMAX - Dance Dance Revolution (USA).iso
+block	file:Dance Dance Revolution X2 (USA) (En,Fr,Es).iso
+force	file:Def Jam - Fight for NY (USA).iso	Def Jam - Fight for New York
+block	file:Disney High School Musical - Sing It! (USA) (En,Fr).iso
+force	file:Disney-Pixar Cars - Mater-National Championship (USA, Canada).iso	Disney Pixar - Cars - Mater-National
+block	file:Disney-Pixar The Incredibles (USA).iso
+force	file:Dot Hack G.U. Vol. 1 - Rebirth (USA).iso	Dot Hack GU Volume 1 - Rebirth
+block	file:Dot Hack G.U. Vol. 1 - Rebirth - Terminal Disc (USA).iso
+force	file:Dot Hack G.U. Vol. 2 - Reminisce (USA).iso	Dot Hack GU Volume 2 - Reminisce
+force	file:Dot Hack G.U. Vol. 3 - Redemption (USA).iso	Dot Hack GU Volume 3 - Redemption
+block	file:Dragon Ball Z - Budokai (USA).iso
+block	file:Dynasty Tactics (USA).iso
+block	file:Dynasty Warriors 2 (USA)
+force	file:E.O.E - Eve of Extinction (USA).iso	Eve of Extinction
+force	file:ESPN College Hoops 2K5 (USA).iso	College Hoops 2K5
+block	file:ESPN NBA 2Night 2002 (USA)
+block	file:ESPN NBA 2K5 (USA).iso
+force	file:ESPN Winter X Games Snowboarding (USA).iso	ESPN Winter X Games Snowboarding 2002
+block	file:Final Fantasy XI - Online (USA, Canada).iso
+force	file:Geesen USA - Midway Arcade Treasures (Japan).iso	Midway Arcade Treasures
+force	file:Godfather, The - The Game (USA) (Limited Edition).iso	Godfather, The
+force	file:Godfather, The - The Game (USA).iso	Godfather, The
+force	file:Gradius V (USA)	Gradius 5
+force	file:Guitar Hero Encore - Rocks the 80s (USA).iso	Guitar Hero - Rocks the 80's
+block	file:Harry Potter and the Sorcerer's Stone (USA) (En,Es).iso
+force	file:Jet Li - Rise to Honor (USA).iso	Rise to Honor
+block	file:K-1 World Grand Prix (USA).iso
+block	file:Karaoke Revolution Presents - American Idol Encore (USA).iso
+force	file:Karaoke Revolution Presents - American Idol (USA).iso	Karaoke Revolution - American Idol
+block	file:Karaoke Revolution Volume 2 (USA).iso
+block	file:Karaoke Revolution Volume 3 (USA).iso
+force	file:Killer7 (USA).iso	Killer 7
+block	file:King of Fighters 2003, The (USA).iso
+force	file:LEGO Island Xtreme Stunts (USA)	Island Xtreme Stunts
+block	file:MLB 2006 (USA).iso
+force	file:MTV Pimp My Ride (USA) (v1.00).iso	Pimp My Ride
+force	file:Mat Hoffman's Pro BMX 2 (USA) (Trade Demo)	Matt Hoffman - Pro BMX 2
+block	file:Micro Machines (USA).iso
+block	file:NBA 2K10 (USA).iso
+block	file:NBA 2K12 (USA).iso
+block	file:NBA 2K2 (USA).iso
+block	file:NBA 2K3 (USA).iso
+block	file:NBA 2K7 (USA).iso
+block	file:NBA 2K6 (USA).iso
+block	file:NBA 2K9 (USA).iso
+block	file:NBA 2K8 (USA).iso
+force	file:NBA Live 2003 (USA).iso	AFL Live 2003
+force	file:NBA Street V3 (USA).iso	NBA Street 3
+block	file:NCAA Basketball 09 (USA).iso
+block	file:NCAA Football 06 (USA).iso
+block	file:NCAA Football 08 (USA).iso
+block	file:NCAA Football 2003 (USA).iso
+block	file:NFL Blitz 2002 (USA).iso
+block	file:NFL Blitz Pro (USA).iso
+force	file:NFL Head Coach (USA).iso	NFL Headcoach
+block	file:NHL 2002 (USA)
+force	file:NHL 2005 (USA) (En,Fr).iso	NHL 2K5
+block	file:NHL 2K3 (USA).iso
+force	file:NHL Hitz 2002 (USA) (v2.00)	NHL Hitz 2002
+force	file:Nitrobike (USA) (En,Fr,Es).iso	Nitro Bike
+block	file:PES 2008 - Pro Evolution Soccer (USA) (En,Fr,Es).iso
+block	file:PES 2009 - Pro Evolution Soccer (USA) (En,Fr,Es,Pt).iso
+block	file:PES 2010 - Pro Evolution Soccer (USA) (En,Fr,Es,Pt).iso
+block	file:PES 2013 - Pro Evolution Soccer (USA) (En,Fr,Es,Pt).iso
+block	file:PES 2011 - Pro Evolution Soccer (USA) (En,Fr,Es,Pt).iso
+block	file:PES 2012 - Pro Evolution Soccer (USA) (En,Fr,Es,Pt).iso
+force	file:Pac-Man Fever (USA)	Pacman Fever
+block	file:Pro Race Driver (USA).iso
+force	file:RLH - Run Like Hell (USA).iso	Run Like Hell
+force	file:Ratchet & Clank - Up Your Arsenal (USA) (En,Fr,Es).iso	Ratchet & Clank 3 - Up Your Arsenal
+force	file:Rayman 2 - Revolution (USA) (En,Fr,De,Es,It).iso	Rayman Revolution
+force	file:Reel Fishing III (USA)	Real Fishing 3
+force	file:SRS - Street Racing Syndicate (USA) (v1.03).iso	Street Racing Syndicate
+force	file:SOCOM 3 - U.S. Navy SEALs (USA).iso	Socom US Navy Seals
+force	file:SOCOM II - U.S. Navy SEALs (USA).iso	Socom US Navy Seals
+force	file:SRS - Street Racing Syndicate (USA) (v2.00).iso	Street Racing Syndicate
+force	file:SeaWorld Adventure Parks - Shamu's Deep Sea Adventures (USA).iso	Sea World - Shamu's Deep Sea Adventure
+block	file:Seven Samurai 20XX (USA).iso
+force	file:SingStar '80s (USA).iso	Singstar 80's
+block	file:SingStar '90s (USA).iso
+block	file:Smash Court Tennis - Pro Tournament (USA)
+force	file:Soulcalibur II (USA).iso	Soul Calibur II
+force	file:Soulcalibur III (USA).iso	Soul Calibur III
+force	file:SpyHunter (USA).iso	Spy Hunter
+force	file:SpyHunter 2 (USA).iso	Spy Hunter 2
+force	file:Star Ocean - Till the End of Time (USA)	Star Ocean 3 - Till the End of Time
+block	file:Summoner (USA).iso
+force	file:Tim Burton's The Nightmare Before Christmas - Oogie's Revenge (USA).iso	Nightmare Before Christmas - Oogie's Revenge
+force	file:Battle Stadium D.O.N (Japan) [T-En by Lord Izen v20230906] [Japanese voices].chd	Battle Stadium
+force	file:Battle Stadium D.O.N (Japan) [T-En by Lord Izen v20230906].chd	Battle Stadium
+force	file:Final Fantasy X-2 International + Last Mission (Japan) [T-En by Pbirdman v1.5] [i].chd	Final Fantasy X-2 International Version + Last Mission
+force	file:J.League Winning Eleven 8 - Asia Championship (Japan) [T-En by Albiore v0.9].chd	World Soccer Winning Eleven 8: Asia Championship
+force	file:Piposaru 2001 (Japan) [T-En by BmanRulesYou21 v1.1] (CD).chd	Pipo Saru 2001
+force	file:Sega Ages 2500 Series Vol. 1 - Phantasy Star Generation-1 (Japan) [T-En by FlamePurge v3.02] [2x EXP] (CD).chd	Sega Ages 2500 Volume 01 - Phantasy Star - Generation 1
+block	file:Shin Megami Tensei III - Nocturne Maniax - Chronicle Edition (Japan) [T-En by E.F Jang & Krisan Thyme v1.1.3].chd
+block	file:Winter Sports 2008 - The Ultimate Challenge (USA) (En,Fr).iso
+force	file:World Destruction League - WarJetz (USA).iso	World Destruction League - War Jets
+block	file:World Soccer Winning Eleven 7 - International (USA) (En,Es).iso
+block	file:World Soccer Winning Eleven 9 (USA) (En,Es).iso
+force	file:X-Men - The Official Game (USA).iso	X-Men 3 - The Official Game

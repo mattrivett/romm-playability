@@ -1,21 +1,24 @@
 #!/usr/bin/env python3
-"""Dolphin (Wii/GameCube) compat source: wiki.dolphin-emu.org API.
+"""Dolphin (Wii/GameCube) compat source: wiki.dolphin-emu.org game pages.
 
-The wiki sits behind Anubis (proof-of-work anti-bot). The challenge page embeds
-<script id="anubis_challenge">{"challenge":{"randomData":...,"difficulty":4,
-"id":...}}</script>. We brute-force a nonce so sha512(randomData + nonce)
-starts with `difficulty` zero bits, then GET
-/.within.website/x/cmd/anubis/api/make-challenge?response=<nonce>&chall=<id>
-which sets the access cookie. Then:
-  /api?action=ratinglist&game=<title>  ->  {"ratinglist":[{"rating":"Great",...}]}
+The wiki sits behind Anubis (proof-of-work). The challenge page embeds a JSON
+block; we find a nonce so sha256(randomData+nonce) has <difficulty> leading
+ZERO HEX DIGITS, then GET /.within.website/x/cmd/anubis/api/pass-challenge,
+which sets the access cookie. Datacenter IPs are policy-blocked (no challenge).
 
-Ratings: Perfect / Great / Okay / Bad / Unplayable / No-Info.
+Each game page's infobox carries title="Category:N stars (Rating)"
+(5 Perfect .. 1 Unplayable).
 
-Titles come from RomM caches (roms_wii.json / roms_ngc.json) so API volume is
-bounded to what we might actually match. Output:
-  cache/dolphin_ratings.json  {title: rating-or-error}
+Titles come from RomM caches (roms_wii.json / roms_ngc.json), with region/rev
+tags stripped before building the page URL. Output:
+  cache/dolphin_ratings.json  {title: stars | "no-rating"}
+Transient failures (http errors, challenge pages) are NOT cached, so the next
+run retries them; "no-rating" (page exists, no infobox rating) is cached.
 """
 import hashlib, http.cookiejar, json, os, re, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common  # noqa: E402
+
 import urllib.error, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -81,7 +84,8 @@ def fetch_rating(game_title):
     """Dolphin wiki game page infobox carries the compat rating as a star
     category: title="Category:N stars (Rating)" (5 Perfect .. 1 Unplayable)."""
     import urllib.parse
-    slug = game_title.replace(" ", "_")
+    clean = re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", game_title).strip() or game_title
+    slug = clean.replace(" ", "_")
     url = dwu = BASE + "/index.php?title=" + urllib.parse.quote(slug)
     try:
         body = get(dwu)
@@ -96,7 +100,19 @@ def fetch_rating(game_title):
         return None, "challenge"
     return None, "no-rating"
 
+SOURCE = "dolphin_wiki"
+RAW = f"{ROOT}/cache/dolphin_ratings.json"
+# wiki infobox stars: 5 Perfect, 4 Great, 3 Okay, 2 Bad, 1 Unplayable
+TIER_MAP = {5: "playable", 4: "playable", 3: "partial", 2: "partial", 1: "broken"}
+
+def normalize(raw):
+    # raw = {queried title: stars(int) | "no-rating"}; only rated pages are entries
+    return [common.entry([t], f"{v}-star", TIER_MAP[v])
+            for t, v in raw.items() if isinstance(v, int) and v in TIER_MAP]
+
 def main():
+    if common.from_cache_requested():
+        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     titles = {}
     for f in ("roms_wii", "roms_ngc"):
@@ -116,6 +132,7 @@ def main():
         if os.environ.get("CI"):
             print("SKIP dolphin (CI): wiki bot-wall policy-blocks datacenter "
                   "IPs; run this fetcher from a residential connection")
+            common.write_source(SOURCE, [], skipped="bot-wall policy block (CI/datacenter IP)")
             return
         raise SystemExit("could not clear bot challenge")
     d, err = fetch_rating("Mario Kart Wii")
@@ -128,14 +145,17 @@ def main():
     for t in titles:
         if t in out: continue
         d, err = fetch_rating(t)
-        out[t] = d["stars"] if d else (err or "no-rating")
+        if d: out[t] = d["stars"]
+        elif err == "no-rating": out[t] = "no-rating"
+        # else: transient error -> leave uncached so the next run retries
         done += 1
         if done % 25 == 0:
             print(f"  {done}/{len(titles)}", flush=True)
             json.dump(out, open(f"{ROOT}/cache/dolphin_ratings.json", "w"))
         pass
         time.sleep(0.25)
-    json.dump(out, open(f"{ROOT}/cache/dolphin_ratings.json", "w"))
+    common.save_raw(RAW, out)
+    common.write_source(SOURCE, normalize(out))
     from collections import Counter
     print("ratings:", dict(Counter(str(v) for v in out.values())))
 

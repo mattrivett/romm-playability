@@ -9,6 +9,9 @@ Set GITHUB_TOKEN (or run `gh auth login`) for 5000 req/h; anonymous works but
 60 req/h caps out before ~35 pages. Output: cache/vita3k_compat.json
 """
 import json, os, subprocess, sys, time, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import common  # noqa: E402
+
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -44,7 +47,19 @@ def get(url, token):
             raise
     raise SystemExit("github api failed: " + url)
 
+SOURCE = "vita3k_issues"
+RAW = f"{ROOT}/cache/vita3k_compat.json"
+TIER_MAP = {"Playable": "playable", "Ingame +": "partial", "Ingame -": "partial",
+            "Intro": "broken", "Bootable": "broken"}
+
+def normalize(raw):
+    return [common.entry([e.get("title")], e.get("status"), TIER_MAP.get(e.get("status"), "untested"),
+                         ids=[e.get("title_id")])
+            for e in raw if e.get("title") or e.get("title_id")]
+
 def main():
+    if common.from_cache_requested():
+        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
     token = gh_token()
     if not token: print("no GitHub token found; anonymous mode (slow, may cap)")
     issues, page = [], 1
@@ -71,7 +86,8 @@ def main():
         entries.append({"title": name, "title_id": tid, "status": state})
     out = f"{ROOT}/cache/vita3k_compat.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
-    json.dump(entries, open(out, "w"))
+    common.save_raw(out, entries)
+    common.write_source(SOURCE, normalize(entries))
     from collections import Counter
     print(f"vita3k: {len(entries)} titled issues -> {out}")
     print("status distribution:", dict(Counter(e["status"] for e in entries)))

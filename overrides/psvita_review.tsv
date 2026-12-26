@@ -1,22 +1,24 @@
 # owner reviews ingested 2026-12-26 from psvita_REVIEW.csv
-force	21717	Atelier Ayesha Plus ~The Alchemist of Dusk~
-force	21772	Dragon's Crown
-block	21801
-force	21802	FINAL FANTASY X-2 HD Remaster
-force	21839	Kamen Rider: Battride War Genesis
-force	21877	MegaTagmension Blanc + Neptune VS Zombies
-force	21880	MeiQ
-force	21879	Men's Room Mayhem
-force	21871	MLB15 THE SHOW
-force	21892	Moe Chronicle
-force	21897	MonsterBag
-block	21907
-force	21895	MOTORSTORM RC
-block	21910
-force	21933	Q*bert Rebooted
-block	21950
-force	21944	RAYGIGANT
-force	21960	Sengoku Musou 2 with Moushouden & Empires HD Version
-force	21949	SENRAN KAGURA: Bon Appétit! Stacked Soundtrack
-force	22010	Simple V Series Vol.2: The Tousou Highway Full Boost: Nagoya
-force	22023	The Wolf Among Us
+# migrated from rom_id keys by scripts/migrate_overrides.py
+action	key	src_title	note
+force	file:Atelier Ayesha The Alchemist of Dusk.rar	Atelier Ayesha Plus ~The Alchemist of Dusk~
+force	file:Dragons Crown.rar	Dragon's Crown
+block	file:Final Fantasy X HD.rar
+force	file:Final Fantasy X-2.rar	FINAL FANTASY X-2 HD Remaster
+force	file:Kamen Rider Battride War Sousei.rar	Kamen Rider: Battride War Genesis
+force	file:MegaTAGmension Blanc  Neptune Zombies.rar	MegaTagmension Blanc + Neptune VS Zombies
+force	file:Mei Q.rar	MeiQ
+force	file:Mens Room Mayhem.rar	Men's Room Mayhem
+force	file:MLB 15 The Show.rar	MLB15 THE SHOW
+force	file:Moe Chronicles.rar	Moe Chronicle
+force	file:Monster Bag.rar	MonsterBag
+block	file:MotoGP 14.rar
+force	file:MotorStormRC.rar	MOTORSTORM RC
+block	file:Olli Olli 2.rar
+force	file:Qbert Rebooted.rar	Q*bert Rebooted
+block	file:Ratchet & Clank QForce.rar
+force	file:Ray Gigant.rar	RAYGIGANT
+force	file:Sengoku Musou 2 Empires HD.rar	Sengoku Musou 2 with Moushouden & Empires HD Version
+force	file:SENRAN KAGURA Bon Appetit! Soundtrack.rar	SENRAN KAGURA: Bon Appétit! Stacked Soundtrack
+force	file:The Tousou Highway Full Boost.rar	Simple V Series Vol.2: The Tousou Highway Full Boost: Nagoya
+force	file:The Wolf Amoung Us.rar	The Wolf Among Us
