@@ -149,11 +149,25 @@ class Overrides(unittest.TestCase):
         self.assertEqual(forced, {1: "Halo"}); self.assertEqual(blocked, {2})
         self.assertEqual([p["kind"] for p in probs], ["stale-key"])
 
-    def test_block_wins_conflict(self):
+    def test_last_rule_wins(self):
         ov = self._write("action\tkey\tsrc_title\tnote\nforce\tid:1\tHalo\nblock\tfile:a.iso\n")
         forced, blocked, probs = ov.resolve(ov.load("x"), [{"id": 1, "fs_name": "a.iso"}])
         self.assertEqual((forced, blocked), ({}, {1}))
-        self.assertEqual(probs[0]["kind"], "force-and-block")
+        self.assertEqual(probs[0]["kind"], "superseded")
+        ov.append("x", "force", "file:a.iso", "Halo 2", "changed my mind")
+        forced, blocked, _ = ov.resolve(ov.load("x"), [{"id": 1, "fs_name": "a.iso"}])
+        self.assertEqual((forced, blocked), ({1: "Halo 2"}, set()))
+
+    def test_append_validates_and_creates_header(self):
+        ov = self._write("")
+        import os
+        os.remove(ov.path_for("x"))
+        ov.append("x", "block", "file:b.iso")
+        self.assertEqual(ov.load("x")[0]["key"], "file:b.iso")
+        with self.assertRaises(ValueError):
+            ov.append("x", "force", "file:b.iso", "")
+        with self.assertRaises(ValueError):
+            ov.append("x", "block", "file:bad\tname.iso")
 
     def test_old_rom_id_format_rejected(self):
         ov = self._write("block\t81087\t\n")
@@ -237,6 +251,39 @@ class ChangeReport(unittest.TestCase):
         self.assertEqual([(x["rom_id"], x["was"]) for x in d["promoted"]], [(1, "partial")])
         self.assertEqual([(x["rom_id"], x["was"]) for x in d["demoted"]], [(3, "playable")])
         self.assertIn("first run", M.diff_reports(None, cur)["summary"])
+
+
+class ReviewUI(unittest.TestCase):
+    def test_search_and_decide_roundtrip(self):
+        import json, os, tempfile, review_ui as U, overrides, plat_config
+        d = tempfile.mkdtemp()
+        for sub in ("cache", "reports", "overrides"): os.makedirs(os.path.join(d, sub))
+        json.dump({"schema": 1, "source": "fake", "skipped": None, "entries": [
+            {"titles": ["Halo 2"], "ids": [], "status": "Playable", "tier": "playable"},
+            {"titles": ["Halo 3"], "ids": [], "status": "Broken", "tier": "broken"}]},
+            open(os.path.join(d, "cache", "source_fake.json"), "w"))
+        json.dump([{"id": 7, "name": "Halo II", "fs_name": "Halo 2 (USA).iso"}],
+                  open(os.path.join(d, "cache", "roms_zz.json"), "w"))
+        json.dump({"platform": "zz", "matched": 0, "results": [], "nongame": [],
+                   "review_full": [{"rom_id": 7, "rom_title": "Halo II", "near": "Halo 2", "score": 0.8}],
+                   "unmatched_full": []}, open(os.path.join(d, "reports", "zz_dryrun_v3.json"), "w"))
+        saved = (U.ROOT, M.ROOT, overrides.ROOT, plat_config.source)
+        try:
+            U.ROOT = M.ROOT = overrides.ROOT = d; plat_config.source = lambda p: "fake"
+            U._source_cache.clear()
+            self.assertEqual(U.platforms(), ["zz"])
+            self.assertEqual(U.search("zz", "halo")[0]["title"], "Halo 2")
+            with self.assertRaises(ValueError):
+                U.decide("zz", 7, "force", "Not A Real Title")
+            U.decide("zz", 7, "force", "Halo 2")
+            it = U.items("zz")["items"][0]
+            self.assertEqual((it["fs_name"], it["decision"]), ("Halo 2 (USA).iso", "force: Halo 2"))
+            self.assertEqual(overrides.load("zz")[0]["key"], "file:Halo 2 (USA).iso")
+            with self.assertRaises(ValueError):
+                U._valid_platform("../etc")
+        finally:
+            U.ROOT, M.ROOT, overrides.ROOT, plat_config.source = saved
+            U._source_cache.clear()
 
 
 if __name__ == "__main__":
