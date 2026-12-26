@@ -88,3 +88,10 @@ match3 runs, per rom, after accessory/nongame filtering and serial/title-id join
 - overrides.resolve(): LAST rule per rom wins (append-only ledger); earlier conflicting rules are reported as
   "superseded" in override_problems, not printed.
 
+## Tier policy (owner decision 2026-12-26)
+- Playable = completable start to finish, glitches allowed. Partial = gets in-game but significant/blocking issues.
+  Broken = never reaches gameplay. No "playable-issues" tier and no Untested collection.
+- yuzu 2 "Okay" (major glitches, playable start to finish) -> playable; 3 "Bad" -> partial.
+- Dolphin stars: 5 Perfect, 4 Playable -> playable; 3 Starts -> partial; 2 Intro/Menu, 1 Broken -> broken.
+- Xenia "Gameplay" ("reaches gameplay but has significant issues") stays partial.
+

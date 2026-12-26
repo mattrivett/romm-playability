@@ -7,7 +7,7 @@ ZERO HEX DIGITS, then GET /.within.website/x/cmd/anubis/api/pass-challenge,
 which sets the access cookie. Datacenter IPs are policy-blocked (no challenge).
 
 Each game page's infobox carries title="Category:N stars (Rating)"
-(5 Perfect .. 1 Unplayable).
+(5 Perfect .. 1 Broken).
 
 Titles come from RomM caches (roms_wii.json / roms_ngc.json), with region/rev
 tags stripped before building the page URL. Output:
@@ -82,7 +82,7 @@ def solve_anubis():
 
 def fetch_rating(game_title):
     """Dolphin wiki game page infobox carries the compat rating as a star
-    category: title="Category:N stars (Rating)" (5 Perfect .. 1 Unplayable)."""
+    category: title="Category:N stars (Rating)" (5 Perfect .. 1 Broken)."""
     import urllib.parse
     clean = re.sub(r"\s*[\(\[][^\)\]]*[\)\]]", "", game_title).strip() or game_title
     slug = clean.replace(" ", "_")
@@ -102,8 +102,11 @@ def fetch_rating(game_title):
 
 SOURCE = "dolphin_wiki"
 RAW = f"{ROOT}/cache/dolphin_ratings.json"
-# wiki infobox stars: 5 Perfect, 4 Great, 3 Okay, 2 Bad, 1 Unplayable
-TIER_MAP = {5: "playable", 4: "playable", 3: "partial", 2: "partial", 1: "broken"}
+# wiki infobox stars (per the Dolphin compatibility list legend):
+#   5 Perfect | 4 Playable (minor glitches, can be played all the way through)
+#   3 Starts (in-game, significant problems) | 2 Intro/Menu (hangs between boot and gameplay)
+#   1 Broken (crashes at boot)
+TIER_MAP = {5: "playable", 4: "playable", 3: "partial", 2: "broken", 1: "broken"}
 
 def normalize(raw):
     # raw = {queried title: stars(int) | "no-rating"}; only rated pages are entries
