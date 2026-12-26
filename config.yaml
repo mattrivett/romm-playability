@@ -26,7 +26,6 @@ normalized_tiers:
   - broken
   - untested
 
-tag_prefix: "compat-"      # roms get tags like "compat-playable"
 
 platforms:
   ps2:

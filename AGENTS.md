@@ -1,15 +1,20 @@
-# AGENTS.md — working notes for AI agents on this repo
+# AGENTS.md — notes for coding agents (and humans) working on this repo
+
+These notes exist because the fetchers read other projects' sites and
+databases, and those change format a few times a year. Everything here is
+verified operational knowledge, not theory. The *tool itself* does not
+require an agent — see README.md; this file is for whoever edits the code.
 
 ## Hard rules (library safety — do not violate)
 - This tool operates on a LIVE RomM library. **Never delete roms, files, saves, or collections** — not via API, not "to clean up".
 - Collections listed in `config.yaml → safety.existing_collection_ids` belong to the human and are read-only forever.
 - Writes require BOTH `--apply` and `dry_run: false`. Never flip `dry_run` yourself; the human flips it.
 - Only collections created by this tool (tracked in `state/<platform>.json → collection_ids`) may be updated by `apply.py`.
-- Prefer smart collections (self-healing filters) over manual membership edits.
+- Membership is explicit (POST/DELETE `/api/collections/{id}/roms`), not smart-collection filters: RomM derives rom "tags" from metadata and they are NOT writable, and smart filters can't express the tier logic + human overrides. `state/<platform>.json` is the source of truth for diffs.
 
-## Network topology (how connections work from the OpenClaw gateway container)
-- RomM: use `https://<your-romm-host>` set via `ROMM_BASE_URL` (or `romm.base_url` in config.yaml). On a gateway with a secret-egress proxy, HTTPS is mandatory — the proxy only substitutes `$ROMM_API_TOKEN` into HTTPS destinations, and plain-HTTP/LAN targets never receive the secret. Do NOT bypass the proxy for the RomM host; bypass it only for public data sources.
-- Public data sources (pcsx2.net, rpcs3.net, api.github.com...): **bypass** the egress proxy with `urllib.request.build_opener(urllib.request.ProxyHandler({}))` — the proxy 403s CONNECT for non-allowlisted hosts. curl equivalent: `--noproxy '*'`.
+## Network notes
+- RomM: set `ROMM_BASE_URL` (or `romm.base_url` in config.local.yaml). Prefer HTTPS.
+- Fetchers connect **directly** to public data sources (pcsx2.net, rpcs3.net, raw.githubusercontent.com, redream.io, xemu.app...) — they build their own opener with `ProxyHandler({})`. If your network *requires* a proxy for outbound access, patch the `NOPROXY` openers in `fetchers/*` to honor env instead. curl equivalent when probing by hand: plain `curl` (no `--noproxy`).
 - wiki.pcsx2.net is Cloudflare-protected; do not hammer it. Use the JSON embedded in pcsx2.net/compat instead (fetchers/pcsx2_site.py discovers it from webpack chunks; if it breaks, the site re-hashed its bundles).
 
 ## RomM API gotchas (verified against RomM 5.5.2)
@@ -22,16 +27,22 @@
 - Sources: xenia-manager/database (xbox360; MERGE stable+canary, canary wins), flathub mirror of archived yuzu compatibility_list.json (switch; enum 0 Perfect,1 Great,2 Okay,3 Bad,4 Unplayable,5 Crashes,99 not-tested — verified vs known titles), redream.io HTML table (dreamcast), Vita3K/compatibility GitHub issues (psvita; issue title ends `[PCSG00783]` = RomM title_id; one *Status label* per issue: Playable / Ingame + / Ingame - / Intro / Bootable), wiki.dolphin-emu.org (wii/ngc).
 - Dolphin wiki is behind **Anubis** PoW: embedded `anubis_challenge` JSON → sha256(randomData+nonce) with `difficulty` leading ZERO HEX DIGITS (not bits) → `/.within.website/x/cmd/anubis/api/pass-challenge?id=&response=<hex>&nonce=&elapsedTime=<ms>`; wait ≥3s before submit or get 403. Cookie lasts ~7 days. API action endpoints are gone; scrape infobox `title="Category:N stars (Rating)"` (5=Perfect…1=Unplayable) from each game page. fetchers/dolphin_wiki.py is resumable via cache/dolphin_ratings.json.
 - Vita3K via GitHub issues needs a token for volume (anonymous 60 req/h caps ~35 pages); `gh auth token` fallback built in.
-- Dead ends (verified dead/moved Dec 2026): melonds.com, data.duckstation.org, compat.xemu.app, api.sudachi-emu.org (DNS dead), ppsspp.org/compat, simple64.github.io list, project64 wiki, api.citra-emu.org, wiki SOLR sosw.dolphin-emu.org (403), redump.org, web.archive.org (503). Don't re-probe these.
+- Dead ends (verified dead/moved Dec 2026; re-check ~Q1 2027 before chasing again): melonds.com, data.duckstation.org, compat.xemu.app, api.sudachi-emu.org (DNS dead), ppsspp.org/compat (section removed entirely), simple64.github.io list, project64 wiki, api.citra-emu.org, wiki SOLR sosw.dolphin-emu.org (403), redump.org, web.archive.org (persistent 503). Platforms with no surviving dataset: PSX, PSP, N64, 3DS/DS, PS4.
 - Platform ids for THIS instance live in config.local.yaml `platforms:` (plat_config.py). Sample has EXAMPLE values.
-- report.py renders the review CSVs; NAS copy at /home/node/goldclaw/romm-playability/reports (utf-8-sig, Excel-safe).
+- report.py renders the review CSVs (utf-8-sig, Excel-safe). Set `REPORTS_DIR` (env) to have scripts/refresh.sh copy them wherever reviewers actually look.
 
 ## Matching notes
 - PS2 No-Intro filenames have no disc serial/CRC tokens; the wiki `crc` field is the executable CRC. PS2 matching is title-based: strip region/rev parentheticals, guard year tokens (Backyard Baseball '10 ≠ ...2009), fuzzy ≥0.92 auto, 0.80–0.92 → review list only.
+- Unicode trap: NFKD decomposes `™` into the LETTERS "TM" — strip ™®© etc. BEFORE normalizing, or "bowlingtm" never matches "bowling".
+- Symbol strip + roman-numeral folding + 2-digit-year expansion live in norm_title(); change it and all platform match rates move together.
 - PS3: serial regex `[A-Z]{4}\d{5}` in filename works well; RPCS3 export is serial-keyed.
+- xbox360/switch/psvita join on RomM `title_id` (8-hex xbox / 16-hex switch / PCSx##### vita); when title_id is missing, filename serial regexes recover ~15% more.
 - PCSX2 dataset is a *tested-working* list; absence ≠ broken. Don't create a Not-Playable collection from PCSX2 alone.
 
 ## Conventions
-- Python stdlib only (target env is a rootless container; no pip).
+- Python 3.9+, **stdlib only** — no venv, no pip, works in minimal containers and on a NAS.
 - Everything fetched goes under `cache/` (git-ignored) with fetch time recorded.
 - Reports in `reports/`, applied state in `state/`, human-auditable TSVs in `mapping/` and `overrides/` (overrides always win over source verdicts).
+- overrides/<platform>_review.tsv is the human verdict ledger:
+  `force<TAB>rom_id<TAB>source_title` pins a match; `block<TAB>rom_id` vetoes one forever.
+  Append with a provenance comment; never rewrite history rows.

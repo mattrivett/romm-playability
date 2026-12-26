@@ -11,7 +11,7 @@ not "guaranteed on your hardware/emulator".
 ```
 fetch source compat data (cache/)  ->  fetch rom list from RomM (cache/)
         -> match (crc / serial / title) -> normalized tier
-        -> report (reports/) -> [opt-in] apply tags + smart collections to RomM
+        -> report (reports/) -> [opt-in] sync public collections in RomM
 ```
 
 1. **Fetch** — one adapter per source. Data snapshots land in `cache/` with the
@@ -27,8 +27,13 @@ fetch source compat data (cache/)  ->  fetch rom list from RomM (cache/)
 4. **Report** — per-rom verdicts with match-method provenance + summary
    counts. Dry run is the default and the safe state.
 5. **Apply** (explicit opt-in only) — tag matched roms (`compat-<tier>` tags),
-   create **smart collections** per platform filtered by tag+platform so they
-   self-heal when verdicts change.
+   create **public virtual collections** per platform tier
+   ("PS2 - Playable", "PS2 - Partial", "PS2 - Not Playable") and sync their
+   membership via `POST/DELETE /api/collections/{id}/roms`, diffed against
+   `state/<platform>.json`. Re-runs only add/remove what changed.
+   (Not smart-collection *filters* or rom tags: RomM derives rom tags from
+   file metadata and they are not writable, and a filter language can't
+   express human override verdicts.)
 
 ## Safety — read this first
 
@@ -56,16 +61,15 @@ export ROMM_API_TOKEN=<your-api-key>
 # 1. fetch rom list for a platform (platform ids from /api/platforms)
 python3 fetch_romm.py ps2
 
-# 2. (fetch the compat source snapshot — see fetchers/README or adapters)
+# 2. fetch the compat source snapshot (one adapter per platform; see table below)
 python3 fetchers/pcsx2_site.py     # scrapes the pcsx2.net/compat JSON blob
-python3 fetchers/rpcs3_api.py      # rpcs3.net/compatibility?api=v1&export
 
-# 3. dry-run match + report
-python3 match.py ps2
-# -> reports/ps2_dryrun.json
+# 3. dry-run match + human review CSVs (writes nothing to RomM)
+python3 match3.py ps2              # -> reports/ps2_dryrun_v3.json
+python3 report.py ps2              # -> reports/csv/ps2_*.csv
 
-# 4. only after reviewing: real writes (also needs dry_run:false in config)
-python3 apply.py ps2 --apply
+# 4. only after reviewing: real writes (also needs dry_run: false in config)
+python3 apply.py ps2 --apply       # create/sync public virtual collections
 ```
 
 ## Platforms & sources
@@ -78,10 +82,13 @@ python3 apply.py ps2 --apply
 | Switch | archived official yuzu compat list (flathub mirror) | 16-hex title id | 99 = never tested → excluded from collections |
 | Dreamcast | redream.io compatibility table | title | Playable/Starts/Broken |
 | Xbox | xemu.app compat.json (discovered via site JS) | title (+8-hex id in url) | Perfect/Playable/Starts/Intro/Broken |
-| Wii / GameCube | wiki.dolphin-emu.org API | title | behind Anubis proof-of-work bot wall; the fetcher solves it; one API call per title |
+| PS Vita | Vita3K/compatibility GitHub issues | title + PCSx title id | one open issue per game; exactly one state label: Playable / Ingame± / Intro / Bootable |
+| Wii / GameCube | wiki.dolphin-emu.org game pages | title | behind Anubis proof-of-work bot wall; the fetcher solves it; infobox star rating 5=Perfect..1=Unplayable; one HTTP request per title |
 
-No usable machine-readable source found (Dec 2026): PSX (DuckStation hosts no public list), PSP (ppsspp.org compat page
-removed), N64 (simple64 list gone), Vita, PS4.
+No usable machine-readable source found as of Dec 2026 (verified dead upstream,
+not just un-scrapable): PSX (DuckStation hosts no public list), PSP (ppsspp.org
+compat section removed), N64 (simple64 list gone, project64.org DB offline),
+3DS/DS (citra org dissolved), PS4 (no per-game ratings published).
 
 ## Pipeline (per platform)
 
@@ -101,17 +108,25 @@ collection.
 ## Layout
 
 ```
-config.yaml          all tunables: platform map, tier maps, match thresholds,
+config.yaml          sample config: platform map, tier maps, match thresholds,
                      safety guards (dry_run, never-touch collection ids)
+config.local.yaml    your real values (git-ignored)
+plat_config.py       platform slug -> RomM platform id, from the config
 fetch_romm.py        fetch + slim rom list per platform -> cache/roms_<p>.json
-fetchers/            one adapter per compat source (pcsx2_site, rpcs3_api, ...)
-match.py             offline matcher: cache sources x cache roms -> reports/
-apply.py             opt-in write stage: tags + smart collections (state-tracked)
+fetchers/            one adapter per compat source (pcsx2_site, rpcs3_api,
+                     xenia_canary, yuzu_compat, redream_compat, vita3k_issues,
+                     xemu_site, dolphin_wiki)
+match3.py            offline matcher: cache sources x cache roms ->
+                     reports/<p>_dryrun_v3.json (never touches RomM)
+report.py            renders human review CSVs -> reports/csv/
+apply.py             opt-in write stage: public virtual collections per tier,
+                     membership diffed against state/ (never deletes roms)
+scripts/refresh.sh   full pipeline for every platform in state/
 cache/               raw data snapshots (git-ignored)
-reports/             dry-run output, per-rom verdicts + provenance (git-ignored)
-state/               last-applied verdicts per platform (for deltas/idempotency)
-overrides/<p>.tsv    manual verdicts: rom_id<TAB>tier<TAB>note  (always win)
-mapping/<p>.tsv      reviewed rom<->source-entry pairings (audit trail)
+reports/             dry-run reports + review CSVs (git-ignored)
+state/<p>.json       collection ids + last-applied membership (idempotency)
+overrides/<p>_review.tsv   human verdict ledger (always wins over sources):
+                     force<TAB>rom_id<TAB>source_title  |  block<TAB>rom_id
 ```
 
 ## What the sources actually tell you (known caveats)
@@ -130,6 +145,15 @@ mapping/<p>.tsv      reviewed rom<->source-entry pairings (audit trail)
 
 ## Scheduling
 
-Run the fetchers + matcher on whatever cadence suits (monthly for fast-movers
-like PS2/PS3). The pipeline is deterministic; only the fetch stage needs an
-agent/human when a source changes format.
+`scripts/refresh.sh` re-runs the whole pipeline for every platform that has a
+`state/` file. Schedule it however you like — no daemon required:
+
+```cron
+# crontab -e   (monthly, 09:00 UTC)
+0 9 1 * *  cd /path/to/romm-playability && sh scripts/refresh.sh >> refresh.log 2>&1
+```
+
+or a systemd timer. The fetchers write incremental `cache/` files, and
+`apply.py` diffs membership, so re-runs are cheap and safe. The pipeline is
+deterministic end-to-end; a human only needs to intervene when a source
+changes format (MAINTAINER knowledge lives in AGENTS.md).

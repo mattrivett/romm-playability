@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Apply stage: tag roms + create smart collections in RomM. OPT-IN ONLY.
+"""Apply stage: create public virtual collections + sync membership in RomM.
+OPT-IN ONLY.
 
 Refuses to run unless ALL hold:
   1. --apply flag passed
@@ -8,10 +9,11 @@ Refuses to run unless ALL hold:
   4. never touches: rom deletion (no code path), collection ids listed in
      safety.existing_collection_ids
 
-Writes:
-  - rom tags:  <tag_prefix><tier>  (e.g. compat-playable) via PUT /api/roms/<id>
-  - smart collections per platform via POST /api/collections/smart with
-    filter_criteria {"tags":[...],"platforms":[id],...}  -> membership self-heals
+Writes (RomM 5.x reality: rom "tags" are metadata-derived and NOT writable,
+so membership is explicit):
+  - one public virtual collection per platform tier (created once)
+  - membership diffed against state/<platform>.json via
+    POST/DELETE /api/collections/{id}/roms  {rom_ids:[...]}
 
 Read config.yaml; requires cache + reports present (run fetch + match first).
 """
@@ -36,9 +38,7 @@ def load_cfg():
     dry = (m.group(1) == "true") if m else True
     m2 = re.search(r"existing_collection_ids:\s*\[([^\]]*)\]", txt)
     frozen = [int(x) for x in re.findall(r"\d+", m2.group(1))] if m2 else []
-    m3 = re.search(r'tag_prefix:\s*"?([^"\n#]+)"?', txt)
-    prefix = m3.group(1).strip() if m3 else "compat-"
-    return {"dry_run": dry, "existing_collection_ids": frozen, "tag_prefix": prefix}
+    return {"dry_run": dry, "existing_collection_ids": frozen}
 
 def romm(method, path, body=None, form=None, params=None):
     url = BASE + path

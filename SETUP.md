@@ -65,19 +65,23 @@ curl -s -H "Authorization: Bearer $TOKEN" "$ROMM_BASE_URL/api/permissions/me"
 # -> expect is_admin false, small grant list
 ```
 
-## 5. Give the agent access (OpenClaw secret store)
+## 5. Make the token available to the pipeline
 
-Store the token as a protected secret and bind it to your RomM host
-(HTTPS only — the egress proxy never substitutes secrets into plain-HTTP
-destinations):
+The pipeline only ever reads `ROMM_API_TOKEN` from the environment — it is
+never stored in a repo file. How you put it there is up to your box:
 
+```sh
+# direct (simplest): put these two lines in a git-ignored env file you
+# source before running, or in the environment of your cron/systemd unit
+export ROMM_BASE_URL="https://romm.example.com"
+export ROMM_API_TOKEN="<the token from step 3>"
 ```
-openclaw secrets store set ROMM_API_TOKEN --allow-host romm.example.com
-```
 
-If it is re-saved later, the host binding is cleared — re-run the same command.
-For agents running where the egress proxy can't help (plain-HTTP LAN setups),
-the fallback is storing it as an agent-readable `env` entry; prefer HTTPS.
+If something else on your box manages secrets (HashiCorp Vault, systemd
+`LoadCredential`, a Docker secret, a CI secret store, an assistant platform's
+credential vault...), store it there and let that system export it as
+`ROMM_API_TOKEN` before the pipeline runs. Whatever the plumbing, prefer
+HTTPS for the RomM host so the token never crosses the network in the clear.
 
 ## 6. Protect your human collections (config.yaml)
 
