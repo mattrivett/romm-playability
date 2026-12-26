@@ -18,6 +18,14 @@
 - Collections: POST /api/collections (virtual, multipart form; `is_public` is a QUERY param, not a form field — form field silently creates a private collection), POST /api/collections/smart (form with `filter_criteria` = JSON **string**), roms: PUT /api/roms/<id> with `{"tags":[...]}` replaces tags — always GET-merge-PUT, never clobber existing tags.
 - Token scopes: check with `/api/users/me` (`oauth_scopes`) before assuming write access.
 
+## Multi-platform additions (2026-12-26)
+- Sources: xenia-manager/database (xbox360; MERGE stable+canary, canary wins), flathub mirror of archived yuzu compatibility_list.json (switch; enum 0 Perfect,1 Great,2 Okay,3 Bad,4 Unplayable,5 Crashes,99 not-tested — verified vs known titles), redream.io HTML table (dreamcast), Vita3K/compatibility GitHub issues (psvita; issue title ends `[PCSG00783]` = RomM title_id; one *Status label* per issue: Playable / Ingame + / Ingame - / Intro / Bootable), wiki.dolphin-emu.org (wii/ngc).
+- Dolphin wiki is behind **Anubis** PoW: embedded `anubis_challenge` JSON → sha256(randomData+nonce) with `difficulty` leading ZERO HEX DIGITS (not bits) → `/.within.website/x/cmd/anubis/api/pass-challenge?id=&response=<hex>&nonce=&elapsedTime=<ms>`; wait ≥3s before submit or get 403. Cookie lasts ~7 days. API action endpoints are gone; scrape infobox `title="Category:N stars (Rating)"` (5=Perfect…1=Unplayable) from each game page. fetchers/dolphin_wiki.py is resumable via cache/dolphin_ratings.json.
+- Vita3K via GitHub issues needs a token for volume (anonymous 60 req/h caps ~35 pages); `gh auth token` fallback built in.
+- Dead ends (verified dead/moved Dec 2026): melonds.com, data.duckstation.org, compat.xemu.app, api.sudachi-emu.org (DNS dead), ppsspp.org/compat, simple64.github.io list, project64 wiki, api.citra-emu.org, wiki SOLR sosw.dolphin-emu.org (403), redump.org, web.archive.org (503). Don't re-probe these.
+- Platform ids for THIS instance live in config.local.yaml `platforms:` (plat_config.py). Sample has EXAMPLE values.
+- report.py renders the review CSVs; NAS copy at /home/node/goldclaw/romm-playability/reports (utf-8-sig, Excel-safe).
+
 ## Matching notes
 - PS2 No-Intro filenames have no disc serial/CRC tokens; the wiki `crc` field is the executable CRC. PS2 matching is title-based: strip region/rev parentheticals, guard year tokens (Backyard Baseball '10 ≠ ...2009), fuzzy ≥0.92 auto, 0.80–0.92 → review list only.
 - PS3: serial regex `[A-Z]{4}\d{5}` in filename works well; RPCS3 export is serial-keyed.
