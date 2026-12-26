@@ -24,7 +24,10 @@ URL = "https://raw.githubusercontent.com/flathub/org.yuzu_emu.yuzu/master/compat
 SOURCE = "yuzu_compat"
 RAW = f"{ROOT}/cache/yuzu_compat.json"
 # yuzu CompatibilityStates: 0 Perfect,1 Great,2 Okay,3 Bad,4 Unplayable,5 Crashes,99 Not tested
-TIER_MAP = {0: "playable", 1: "playable", 2: "partial", 3: "partial",
+# "Okay" = major graphical/audio glitches but playable start to finish -> Playable
+# (owner decision 2026-12-26: completable-with-issues lands in Playable).
+# "Bad" = can't progress in some areas -> Partial.
+TIER_MAP = {0: "playable", 1: "playable", 2: "playable", 3: "partial",
             4: "broken", 5: "broken", 99: "untested"}
 
 def normalize(raw):
