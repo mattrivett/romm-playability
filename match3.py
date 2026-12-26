@@ -48,7 +48,10 @@ def expand_bare_years(t):
 
 def norm_title(t, from_file=False):
     if not t: return ""
+    # strip symbols BEFORE NFKD (which decomposes TM -> "TM" letters, defeating later strip)
+    t = re.sub(r"[\u2122\u00ae\u00a9\u2120\u2103\u2116]", " ", t)
     t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+    t = re.sub(r"\b(tm|mr|r|c)\s*$", " ", t)  # leftovers from decomposed symbols
     if from_file:
         t = re.sub(r"\((?:usa|europe|japan|world|korea|france|germany|spain|italy|brazil|netherlands|rev[^)]*|1|2|3|4|5)\)", " ", t, flags=re.I)
         t = re.sub(r"\[[^\]]*\]", " ", t)
@@ -141,6 +144,19 @@ def main():
         def tier_of(e): return tier_map.get(e.get("status"), "untested")
 
     src_keys = list(by_title.keys())
+    # human overrides: overrides/<platform>_review.tsv  cols: action<TAB>rom_id<TAB>src_title
+    forced, blocked = {}, set()
+    ovf = f"{ROOT}/overrides/{platform}_review.tsv"
+    if os.path.exists(ovf):
+        for line in open(ovf):
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) < 2 or parts[0].startswith("#"): continue
+            action, rid = parts[0], int(parts[1])
+            if action == "block": blocked.add(rid)
+            elif action == "force" and len(parts) >= 3:
+                forced[rid] = parts[2].replace("\\n", "\n")
+
+    src_keys = list(by_title.keys())
     results, unmatched, review, accessory = [], [], [], []
 
     def emit(r, probe, cand, how):
@@ -153,6 +169,14 @@ def main():
         name = r.get("name") or ""
         if ACCESSORY_RE.search(name) or ACCESSORY_RE.search(fname):
             accessory.append({"rom_id": r["id"], "title": name or fname}); continue
+        rid = r["id"]
+        if rid in blocked:
+            unmatched.append({"rom_id": rid, "title": name or fname}); continue
+        if rid in forced:
+            key = norm_title(forced[rid])
+            cand = (by_title.get(key) or [None])[0]
+            if cand is not None:
+                emit(r, None, cand, "override-ok"); continue
 
         if platform != "ps2":
             serial = (r.get("title_id") or "").replace("-", "").upper()
@@ -232,6 +256,7 @@ def main():
     print("tiers:", dict(tiers)); print("methods:", dict(ways))
     rep = {"platform": platform, "roms": len(roms), "matched": matched, "tiers": dict(tiers),
            "methods": dict(ways), "results": results, "accessory": accessory,
+           "unmatched_full": unmatched, "review_full": review,
            "unmatched_sample": unmatched[:80], "review": review[:80]}
     json.dump(rep, open(f"{ROOT}/reports/{platform}_dryrun_v3.json", "w"), indent=1)
     print("report -> reports/%s_dryrun_v3.json" % platform)
