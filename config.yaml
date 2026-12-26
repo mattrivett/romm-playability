@@ -1,0 +1,54 @@
+# RomM playability pipeline config
+# RomM base: https://romm.example.com  (auth: $ROMM_API_TOKEN via Authorization: Bearer)
+
+safety:
+  dry_run: true            # GLOBAL guard: when true, NEVER write to RomM. Set false only deliberately.
+  never_touch:             # write paths must refuse these operations entirely
+    - delete_roms
+    - modify_existing_collection_ids   # ids listed under existing are read-only forever
+  existing_collection_ids: [1, 4, 5]   # Favorites, Stream_Fail, Stream_Success — never modify/delete
+
+normalized_tiers:          # our internal 5-tier scale (tag suffix)
+  - playable
+  - playable-issues
+  - partial
+  - broken
+  - untested
+
+tag_prefix: "compat-"      # roms get tags like "compat-playable"
+
+platforms:
+  ps2:
+    romm_platform_id: 464
+    source: pcsx2_site     # fetcher adapter name
+    tier_map:              # source status -> normalized tier
+      Perfect: playable
+      Playable: playable
+      Ingame: partial      # "gets in-game but breaks" middle bucket
+      Menus: partial
+      Nothing: broken
+      Bootable: broken
+      Intro: broken
+    # collections created per platform when applying (smart, filtered by tag):
+    collections:
+      playable: "{Platform} — Playable"
+      partial: "{Platform} — Partial"
+      broken: "{Platform} — Not Playable"
+  ps3:
+    romm_platform_id: 315
+    source: rpcs3_api
+    tier_map:
+      Playable: playable
+      Ingame: partial
+      Intro: broken
+      Nothing: broken
+      "Not Testable": broken
+    collections:
+      playable: "{Platform} — Playable"
+      partial: "{Platform} — Partial"
+      broken: "{Platform} — Not Playable"
+
+matching:
+  crc_priority: true       # CRC/serial match first, fuzzy title fallback
+  fuzzy_threshold: 0.92    # difflib ratio; below => unmatched or review
+  review_band: 0.80        # between review_band and fuzzy_threshold => review list, never auto-apply

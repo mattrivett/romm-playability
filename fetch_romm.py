@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Stage 1: fetch RomM roms for a platform -> cache/roms_<platform>.json (resumable)."""
+import json, os, sys, time, urllib.parse, urllib.request
+
+ROOT = os.path.dirname(os.path.abspath(__file__))
+BASE = "https://romm.example.com"
+TOKEN = os.environ.get("ROMM_API_TOKEN", "")
+KEEP = {"id", "name", "fs_name", "fs_name_no_ext", "fs_name_no_tags", "files"}
+
+def romm_get(path, params=None):
+    url = BASE + path
+    if params: url += "?" + urllib.parse.urlencode(params)
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"Authorization": f"Bearer {TOKEN}",
+                                                       "User-Agent": "openclaw-playability-pipeline/1.0"})
+            with urllib.request.urlopen(req, timeout=120) as r:
+                return json.load(r)
+        except Exception as e:
+            print(f"  retry {attempt+1}: {e}", flush=True); time.sleep(3)
+    raise SystemExit("romm fetch failed: " + url)
+
+def slim(r):
+    return {"id": r["id"], "name": r.get("name"), "fs_name": r.get("fs_name"),
+            "fs_name_no_ext": r.get("fs_name_no_ext"), "fs_name_no_tags": r.get("fs_name_no_tags"),
+            "files": [f.get("name") for f in (r.get("files") or [])][:5]}
+
+def main():
+    platform = sys.argv[1]; platform_id = {"ps2": 464, "ps3": 315}[platform]
+    out = f"{ROOT}/cache/roms_{platform}.json"
+    roms, offset = [], 0
+    while True:
+        d = romm_get("/api/roms", {"platform_ids": platform_id, "limit": 200, "offset": offset})
+        items = d.get("items", [])
+        roms.extend(slim(r) for r in items)
+        total = d.get("total", 0)
+        print(f"  {len(roms)}/{total}", flush=True)
+        if not items or len(roms) >= total: break
+        offset += 200
+    json.dump(roms, open(out, "w"))
+    print(f"saved {len(roms)} roms -> {out}")
+
+if __name__ == "__main__":
+    main()
