@@ -84,26 +84,53 @@ def load(platform):
 
 def resolve(rules, roms):
     """Map rules onto roms. Returns (forced {rom_id: src_title}, blocked {rom_id},
-    problems [dict]) - problems lists stale keys and force/block conflicts."""
+    problems [dict]).
+
+    The ledger is append-only: when several rules hit the same rom, the LAST one
+    wins (a later "force" replaces an earlier "block" and vice versa), and the
+    superseded rules are reported as problems of kind "superseded" for audit."""
     index = {}
     for r in roms:
         for k in rom_keys(r):
             index.setdefault(k, []).append(r["id"])
-    forced, blocked, problems = {}, set(), []
+    latest, problems = {}, []
     for rule in rules:
         ids = index.get(rule["key"], [])
         if not ids:
             problems.append({"kind": "stale-key", **rule})
             continue
         for rid in ids:
-            if rule["action"] == "block":
-                blocked.add(rid)
-            else:
-                forced[rid] = rule["src_title"]
-    for rid in sorted(blocked & set(forced)):
-        problems.append({"kind": "force-and-block", "rom_id": rid, "note": "block wins"})
-        forced.pop(rid)
+            if rid in latest and latest[rid]["action"] != rule["action"]:
+                problems.append({"kind": "superseded", "rom_id": rid,
+                                 "line": latest[rid]["line"], "by_line": rule["line"],
+                                 "note": f"{latest[rid]['action']} replaced by {rule['action']}"})
+            latest[rid] = rule
+    forced = {rid: r["src_title"] for rid, r in latest.items() if r["action"] == "force"}
+    blocked = {rid for rid, r in latest.items() if r["action"] == "block"}
     return forced, blocked, problems
+
+
+def append(platform, action, key, src_title="", note=""):
+    """Append one rule to the ledger (creating it with a header if needed).
+    Validates like load(); never rewrites existing rows."""
+    if action not in ACTIONS:
+        raise ValueError(f"unknown action {action!r}")
+    kind, _, val = key.partition(":")
+    if kind not in KEY_KINDS or not val:
+        raise ValueError(f"bad key {key!r}")
+    if action == "force" and not (src_title or "").strip():
+        raise ValueError("force needs a src_title")
+    for field in (key, src_title, note):
+        if "\t" in (field or "") or "\n" in (field or ""):
+            raise ValueError("fields may not contain tabs or newlines")
+    p = path_for(platform)
+    new = not os.path.exists(p)
+    line = "\t".join([action, normalize_key(key), src_title or "", note or ""]).rstrip("\t")
+    with open(p, "a", encoding="utf-8") as f:
+        if new:
+            f.write(HEADER + "\n")
+        f.write(line + "\n")
+    return line
 
 
 def write(platform, rules, comment=None):

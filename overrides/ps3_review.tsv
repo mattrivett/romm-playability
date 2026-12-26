@@ -146,3 +146,9 @@ block	file:Rocksmith (USA) (Best Buy Edition).iso
 block	file:Rocksmith (USA) (En,Fr,Es) (BLUS-30670).iso
 block	file:Rocksmith (USA) (En,Fr,Es) (BLUS-31031).iso
 block	file:Simpsons Game, The (USA).iso
+force	file:Minecraft - Story Mode - A Telltale Games Series (USA).iso	Minecraft Story Mode	via review_ui
+force	file:Prince of Persia (USA, Asia) (En,Fr,De,Es,It,Nl).iso	Prince of Persia	via review_ui
+block	file:Rage (USA) (En,Fr,Es).iso		via review_ui
+block	file:Tales from the Borderlands (USA) (En,Fr,De,Es,It,Pt).iso		via review_ui
+force	file:Watch_Dogs (USA) (En,Fr,Es,Pt).iso	WATCH_DOGS™	via review_ui
+force	file:WRC 4 - FIA World Rally Championship (USA) (En,Fr,Es).iso	WRC 4 FIA WORLD RALLY CHAMPIONSHIP	via review_ui
