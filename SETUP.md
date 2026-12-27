@@ -68,11 +68,12 @@ curl -s -H "Authorization: Bearer $TOKEN" "$ROMM_BASE_URL/api/permissions/me"
 ## 5. Make the token available to the pipeline
 
 The pipeline only ever reads `ROMM_API_TOKEN` from the environment — it is
-never stored in a repo file. How you put it there is up to your box:
+never committed. How you put it there is up to your box:
 
 ```sh
-# direct (simplest): put these two lines in a git-ignored env file you
-# source before running, or in the environment of your cron/systemd unit
+# direct (simplest): put these two lines in .env in the repo root (git-ignored;
+# chmod 600), then load it with `. ./.env` before running. Or put them in the
+# environment of your cron/systemd unit.
 export ROMM_BASE_URL="https://romm.example.com"
 export ROMM_API_TOKEN="<the token from step 3>"
 ```
@@ -105,5 +106,5 @@ safety:
   dry_run: true    # keep true until you have reviewed a dry-run report
 ```
 
-The token itself is never stored in a repo file — it is read from the
+The token itself never goes in a config file — it is read from the
 `ROMM_API_TOKEN` environment variable.

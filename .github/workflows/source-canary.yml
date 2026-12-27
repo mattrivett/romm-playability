@@ -20,9 +20,11 @@ jobs:
           python-version: "3.12"
       - name: unit tests
         run: python3 run_tests.py
-      - name: fetch all sources
-        run: for f in fetchers/*.py; do echo "== $f"; python3 "$f" || exit 1; done
       - name: fixture rom list
         run: python3 ci/make_fixture.py
+      - name: fetch all sources
+        run: for f in fetchers/*.py; do echo "== $f"; python3 "$f" || exit 1; done
       - name: matcher smoke
         run: for p in ps2 ps3 xbox360 switch dreamcast psvita xbox wii ngc; do echo "== $p"; python3 match3.py "$p" || exit 1; done
+      - name: known games got a verdict
+        run: python3 ci/check_fixture.py

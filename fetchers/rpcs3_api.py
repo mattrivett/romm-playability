@@ -17,6 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 SOURCE = "rpcs3_api"
+MIN_RATED = 4000  # about 60% of the Dec 2026 count; see common.write_source
 RAW = f"{ROOT}/cache/rpcs3_v1.json"
 TIER_MAP = {"Playable": "playable", "Ingame": "partial", "Intro": "broken",
             "Nothing": "broken", "Not Testable": "broken"}
@@ -35,7 +36,7 @@ def normalize(raw):
 
 def main():
     if common.from_cache_requested():
-        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
+        common.write_source(SOURCE, normalize(common.load_raw(RAW)), minimum=MIN_RATED); return
     url = "https://rpcs3.net/compatibility?api=v1&export"
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (X11; Linux x86_64)"})
     with NOPROXY.open(req, timeout=60) as r:
@@ -46,7 +47,7 @@ def main():
     out = f"{ROOT}/cache/rpcs3_v1.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     common.save_raw(out, data)
-    common.write_source(SOURCE, normalize(data))
+    common.write_source(SOURCE, normalize(data), minimum=MIN_RATED)
     from collections import Counter
     print(f"rpcs3: {len(results)} entries -> {out}")
     print("status distribution:", dict(Counter(e.get("status") for e in results.values())))

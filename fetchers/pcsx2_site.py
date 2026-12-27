@@ -32,6 +32,7 @@ def get(url, tries=4):
     raise last
 
 SOURCE = "pcsx2_site"
+MIN_RATED = 1500  # about 60% of the Dec 2026 count; see common.write_source
 RAW = f"{ROOT}/cache/pcsx2_compat.json"
 # NOTE: tested-WORKING list; absence is not evidence of breakage.
 TIER_MAP = {"Perfect": "playable", "Playable": "playable", "Ingame": "partial",
@@ -42,9 +43,17 @@ def normalize(raw):
                          ids=[e.get("serial")], region=e.get("region"))
             for e in raw if e.get("title")]
 
+def unescape_js(blob):
+    """Body of a JS single-quoted literal -> the JSON text it holds.
+
+    Undo only the JS layer (\\' \\" and doubled backslashes: a quote inside a title is
+    \\\\" here, \\" in the JSON). unicode_escape would turn UTF-8 into mojibake.
+    """
+    return re.sub(r"""\\(['"\\])""", r"\1", blob)
+
 def main():
     if common.from_cache_requested():
-        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
+        common.write_source(SOURCE, normalize(common.load_raw(RAW)), minimum=MIN_RATED); return
     html = get("https://pcsx2.net/compat/")
     rt = re.search(r'src=(/assets/js/runtime~main\.[a-f0-9]+\.js)', html)
     if not rt:
@@ -83,7 +92,7 @@ def main():
                 src = get(f"https://pcsx2.net/assets/js/{cand}", tries=2)
             except Exception:
                 continue
-            m2 = re.search(r'\d+:function\(t\)\{t\.exports=JSON\.parse\(\'(\[.*?)\'\)', src)
+            m2 = re.search(r'\d+:function\(t\)\{t\.exports=JSON\.parse\(\'(\[(?:[^\'\\]|\\.)*)\'\)', src)
             if m2 and '"status"' in m2.group(1) and '"title"' in m2.group(1):
                 blob = m2.group(1)
                 print(f"compat dataset in chunk {cand}")
@@ -91,13 +100,11 @@ def main():
         if blob: break
     if blob is None:
         raise SystemExit("embedded compat JSON not found — site layout changed")
-    # blob is a JS single-quoted string literal holding JSON. Only unescape the JS
-    # quote escapes; unicode_escape would decode UTF-8 bytes as Latin-1 (mojibake).
-    data = json.loads(blob.replace("\\'", "'"))
+    data = json.loads(unescape_js(blob))
     out = f"{ROOT}/cache/pcsx2_compat.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     common.save_raw(out, data)
-    common.write_source(SOURCE, normalize(data))
+    common.write_source(SOURCE, normalize(data), minimum=MIN_RATED)
     from collections import Counter
     print(f"pcsx2: {len(data)} entries -> {out}")
     print("status distribution:", dict(Counter(d.get("status") for d in data)))

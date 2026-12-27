@@ -21,7 +21,7 @@ fetch source compat data (cache/)  ->  fetch rom list from RomM (cache/)
    Below the auto threshold but near = *review list*, never guessed.
 3. **Normalize** — every source's tiers map onto one internal scale
    (configurable per platform):
-   `playable | playable-issues | partial | broken | untested`.
+   `playable | partial | broken | untested`.
    Roms with no source verdict are *untested* and deliberately stay out of
    the Not-Playable bucket — absence means "unknown", not "bad".
 4. **Report** — per-rom verdicts with match-method provenance + summary
@@ -103,7 +103,8 @@ python3 apply.py <platform> --apply   # create/sync public collections (needs dr
 
 `state/<platform>.json` tracks collection ids + membership; re-running apply
 reads the live membership from RomM first, syncs only the changes, and
-verifies the result. Run without --apply to see that plan read-only. Untested games are intentionally in NO
+verifies the result. If `state/` is lost, apply stops rather than create
+duplicates; `--adopt` takes back collections this tool made. Run without --apply to see that plan read-only. Untested games are intentionally in NO
 collection.
 
 ## Layout
@@ -163,7 +164,9 @@ scripts/migrate_overrides.py   one-shot conversion from the old rom_id format
 
 or a systemd timer. The fetchers write incremental `cache/` files, and
 `apply.py` diffs membership, so re-runs are cheap and safe. The pipeline is
-deterministic end-to-end; a human only needs to intervene when a source
+deterministic end-to-end; one platform failing does
+not stop the others (failures are listed at the end and the exit code is 1).
+A human only needs to intervene when a source
 changes format (MAINTAINER knowledge lives in AGENTS.md).
 
 

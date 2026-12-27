@@ -115,7 +115,7 @@ def normalize(raw):
 
 def main():
     if common.from_cache_requested():
-        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
+        common.write_source(SOURCE, normalize(common.load_raw(RAW)), minimum=0); return
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     titles = {}
     for f in ("roms_wii", "roms_ngc"):
@@ -140,6 +140,9 @@ def main():
         raise SystemExit("could not clear bot challenge")
     d, err = fetch_rating("Mario Kart Wii")
     print("probe:", d or err)
+    if not d:
+        # otherwise a changed page layout would cache every title as "no-rating"
+        raise SystemExit(f"known page 'Mario Kart Wii' gave no rating ({err}); wiki layout changed or unreachable")
     out, done = {}, 0
     cache_f = f"{ROOT}/cache/dolphin_ratings.json"
     if os.path.exists(cache_f):
@@ -158,7 +161,8 @@ def main():
         pass
         time.sleep(0.25)
     common.save_raw(RAW, out)
-    common.write_source(SOURCE, normalize(out))
+    # size depends on the library, so no floor; the probe above is the check
+    common.write_source(SOURCE, normalize(out), minimum=0)
     from collections import Counter
     print("ratings:", dict(Counter(str(v) for v in out.values())))
 

@@ -22,6 +22,7 @@ NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 URL = "https://raw.githubusercontent.com/flathub/org.yuzu_emu.yuzu/master/compatibility_list.json"
 
 SOURCE = "yuzu_compat"
+MIN_RATED = 2000  # about 60% of the Dec 2026 count; see common.write_source
 RAW = f"{ROOT}/cache/yuzu_compat.json"
 # yuzu CompatibilityStates: 0 Perfect,1 Great,2 Okay,3 Bad,4 Unplayable,5 Crashes,99 Not tested
 # "Okay" = major graphical/audio glitches but playable start to finish -> Playable
@@ -38,14 +39,14 @@ def normalize(raw):
 
 def main():
     if common.from_cache_requested():
-        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
+        common.write_source(SOURCE, normalize(common.load_raw(RAW)), minimum=MIN_RATED); return
     req = urllib.request.Request(URL, headers={"User-Agent": "Mozilla/5.0"})
     with NOPROXY.open(req, timeout=60) as r:
         data = json.load(r)
     out = f"{ROOT}/cache/yuzu_compat.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     common.save_raw(out, data)
-    common.write_source(SOURCE, normalize(data))
+    common.write_source(SOURCE, normalize(data), minimum=MIN_RATED)
     from collections import Counter
     print(f"yuzu: {len(data)} entries -> {out}")
     print("rating distribution:", dict(Counter(e.get("compatibility") for e in data)))

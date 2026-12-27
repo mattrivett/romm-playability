@@ -51,10 +51,20 @@ def source_path(name):
     return f"{ROOT}/cache/source_{name}.json"
 
 
-def write_source(name, entries, skipped=None):
+def write_source(name, entries, skipped=None, minimum=1):
+    """Validate + write cache/source_<name>.json.
+
+    minimum = fewest RATED (tier != untested) entries that is plausible for this
+    source. Fewer means the site changed format or its status vocabulary, so we
+    abort and leave the previous good file alone. Ignored when skipped is set.
+    """
     bad = [e for e in entries if e.get("tier") not in TIERS or not (e.get("titles") or e.get("ids"))]
     if bad:
         raise SystemExit(f"{name}: {len(bad)} malformed entries, e.g. {bad[0]!r}")
+    rated = sum(e["tier"] != "untested" for e in entries)
+    if not skipped and rated < minimum:
+        raise SystemExit(f"{name}: only {rated} rated entries ({len(entries)} total), expected at least "
+                         f"{minimum}; source format probably changed. Previous file kept.")
     doc = {"schema": SCHEMA, "source": name,
            "fetched_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
            "skipped": skipped, "count": len(entries), "entries": entries}
