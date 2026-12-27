@@ -44,6 +44,57 @@ class Guards(unittest.TestCase):
         self.assertEqual((ok, d), (True, "suffix-pad"))  # must stay review-band
 
 
+class SequelNumbers(unittest.TestCase):
+    def conflict(self, a, b, **k):
+        return M.number_conflict(M.title_numbers(a), M.title_numbers(b), **k)
+
+    def test_different_sequels_conflict(self):
+        for a, b in (("Dynasty Warriors 3: Xtreme Legends", "Dynasty Warriors 5 Xtreme Legends"),
+                     ("Tales of Destiny 2", "Tales of Destiny"), ("Final Fantasy XI", "Final Fantasy XIII"),
+                     ("Xenoblade Chronicles X: Definitive Edition", "Xenoblade Chronicles Definitive Edition"),
+                     ("Major League Baseball 2K7", "Major League Baseball 2K9"),
+                     ("Neptunia Re;birth 2", "Neptunia Re;Birth 1"), ("SoulCalibur V", "SoulCalibur IV")):
+            self.assertTrue(self.conflict(a, b), (a, b))
+
+    def test_same_game_written_differently(self):
+        for a, b in (("Madden NFL 08", "Madden NFL 2008"), ("NFL Blitz 2002", "NFL Blitz 20-02"),
+                     ("AKB1149", "AKB1/149"), ("Ys_VIII_-_Lacrimosa", "Ys VIII: Lacrimosa"),
+                     ("Puzzle Fighter II X", "Puzzle Fighter IIX"), ("Happy Feet Two", "Happy Feet 2"),
+                     ("Crazy Taxi v1.004 (1999)(Sega)", "Crazy Taxi"), ("Tetris 1", "Tetris"),
+                     ("World Series of Poker 2008 - Bracelets", "World Series of Poker - Bracelets")):
+            self.assertFalse(self.conflict(a, b), (a, b))
+
+    def test_extra_words_with_numbers_need_both_sides(self):
+        self.assertFalse(self.conflict("Help Wanted", "Help Wanted: 50 Wacky Jobs", both=True))
+        self.assertTrue(self.conflict("Final Fantasy XI", "Final Fantasy XIII", both=True))
+
+    def test_placeholder_xbox_ids(self):
+        for i in ("FFED2000", "00000000", "DEADBEEF"): self.assertFalse(M.usable_id(i), i)
+        for i in ("425307E3", "545407E6", "SLUS20547", "01009B500007C000"): self.assertTrue(M.usable_id(i), i)
+
+    def test_matcher_uses_file_name_and_numbers(self):
+        import contextlib, io, json, os, sys, tempfile, plat_config
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "cache"))
+        def save(name, obj):
+            with open(os.path.join(d, "cache", name), "w") as f: json.dump(obj, f)
+        save("source_fake.json", {"schema": 1, "source": "fake", "skipped": None, "entries": [
+            {"titles": [t], "ids": [], "status": "", "tier": "playable"} for t in
+            ("Final Fantasy XIII", "Tales of Destiny", "Rock Band 2", "Rock Band: Country Track Pack")]})
+        save("roms_fake.json", [{"id": n, "name": a, "fs_name_no_ext": b} for n, (a, b) in enumerate((
+            ("Final Fantasy XIII", "Final Fantasy XI (USA)"), ("Tales of Destiny 2", "Tales of Destiny 2 (Japan)"),
+            ("Rock Band 2", "Rock Band - Country Track Pack (USA)"), ("Final Fantasy XIII", "Final Fantasy XIII (USA)")))])
+        old = M.ROOT, plat_config.source, sys.argv
+        try:
+            M.ROOT, plat_config.source, sys.argv = d, lambda p: "fake", ["match3.py", "fake"]
+            with contextlib.redirect_stdout(io.StringIO()): M.main()
+        finally:
+            M.ROOT, plat_config.source, sys.argv = old
+        with open(os.path.join(d, "reports", "fake_dryrun_v3.json")) as f: rep = json.load(f)
+        self.assertEqual({x["rom_id"]: x["src_title"] for x in rep["results"]},
+                         {2: "Rock Band: Country Track Pack", 3: "Final Fantasy XIII"})
+        self.assertEqual([x["rom_id"] for x in rep["review_full"]], [0])
+
+
 class Accessory(unittest.TestCase):
     def test_cheat_discs_excluded(self):
         for name in ("Action Replay Max Pad", "GameShark v4", "Code Breaker 2"):
