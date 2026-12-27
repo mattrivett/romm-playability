@@ -44,3 +44,7 @@ block	file:Super Swing Golf Season 2 (USA).rvz		via review_ui
 block	file:NASCAR The Game - Inside Line (USA).rvz		wrong match: NASCAR 2011: The Game
 block	file:Dance Dance Revolution II (USA) (En,Fr,Es).rvz		wrong match: Dance Dance Revolution Hottest Party 3
 block	file:Nickelodeon Avatar - The Last Airbender (USA).rvz		wrong match: Avatar: Into the Inferno
+# 2026-12-27 owner approved: the wiki list now has these games' own pages (replaces the blocks above)
+force	file:NASCAR The Game - Inside Line (USA).rvz	NASCAR The Game: Inside Line	own wiki page
+force	file:Dance Dance Revolution II (USA) (En,Fr,Es).rvz	Dance Dance Revolution II	own wiki page
+force	file:Nickelodeon Avatar - The Last Airbender (USA).rvz	Avatar: The Last Airbender (Wii)	own wiki page

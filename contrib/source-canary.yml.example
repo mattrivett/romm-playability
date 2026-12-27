@@ -11,7 +11,6 @@ jobs:
   canary:
     runs-on: ubuntu-latest
     env:
-      DOLPHIN_SAMPLE: "12"                 # crawl budget; full crawl is local
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # raises api rate limit for vita3k
     steps:
       - uses: actions/checkout@v7

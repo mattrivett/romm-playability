@@ -83,7 +83,7 @@ python3 apply.py ps2 --apply       # create/sync public virtual collections
 | Dreamcast | redream.io compatibility table | title | Playable/Starts/Broken |
 | Xbox | xemu.app compat.json (discovered via site JS) | title (+8-hex id in url) | Perfect/Playable/Starts/Intro/Broken |
 | PS Vita | Vita3K/compatibility GitHub issues | title + PCSx title id | one open issue per game; exactly one state label: Playable / Ingame± / Intro / Bootable |
-| Wii / GameCube | wiki.dolphin-emu.org game pages | title | behind Anubis proof-of-work bot wall; the fetcher solves it; infobox star rating 5=Perfect..1=Unplayable; one HTTP request per title |
+| Wii / GameCube | wiki.dolphin-emu.org rating categories | title | behind Anubis proof-of-work bot wall; the fetcher solves it; star rating 5=Perfect..1=Broken; ~25 requests for the full list, plus one per game it doesn't match (cached) |
 
 No usable machine-readable source found as of Dec 2026 (verified dead upstream,
 not just un-scrapable): PSX (DuckStation hosts no public list), PSP (ppsspp.org

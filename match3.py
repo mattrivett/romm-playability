@@ -166,6 +166,8 @@ def load_source(platform):
               f"it has no verdicts")
     by_title, by_serial = defaultdict(list), {}
     for e in doc["entries"]:
+        if platform not in e.get("platforms", [platform]):
+            continue   # page is about the other system's version
         e = dict(e)
         e["title"] = e["titles"][0] if e["titles"] else ""
         for i in e["ids"]:
@@ -173,6 +175,10 @@ def load_source(platform):
         for t in dict.fromkeys(e["titles"]):
             k = norm_title(t)
             if k: by_title[k].append(e)
+    for k, lst in by_title.items():
+        # a version tagged for this platform beats an untagged namesake
+        own = [e for e in lst if e.get("platforms")]
+        if own: by_title[k] = own
     meta = {"source": src, "fetched_at": doc.get("fetched_at"), "skipped": doc.get("skipped"),
             "entries": len(doc["entries"])}
     return by_title, by_serial, (lambda e: e["tier"]), meta
