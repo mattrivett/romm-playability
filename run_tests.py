@@ -95,6 +95,85 @@ class SequelNumbers(unittest.TestCase):
         self.assertEqual([x["rom_id"] for x in rep["review_full"]], [0])
 
 
+class NameAudit(unittest.TestCase):
+    def levels(self, **platforms):
+        import audit_names
+        lists = {p: [{"id": n, "name": name, "fs_name": f + ".iso", "fs_name_no_ext": f, "alt_names": list(alt)}
+                     for n, (f, name, *alt) in enumerate(files)] for p, files in platforms.items()}
+        return {r["fs_name"][:-4]: level for level, _, _, r in audit_names.audit(lists)}
+
+    def test_wrong_titles(self):
+        self.assertEqual(self.levels(
+            wii=[("Mario Kart Wii (USA)", "Mario Kart: Double Dash!!"), ("Rock Band 2 (USA)", "Rock Band 2"),
+                 ("Rock Band - Country Track Pack (USA)", "Rock Band 2")],
+            ngc=[("Mario Kart - Double Dash!! (USA)", "Mario Kart: Double Dash!!")],
+            xbox360=[("Final Fantasy XI (USA)", "Final Fantasy XIII"), ("Fighting Force 2", "fforce2\\fighting force 2")]),
+            {"Mario Kart Wii (USA)": "wrong", "Rock Band - Country Track Pack (USA)": "wrong",
+             "Final Fantasy XI (USA)": "wrong", "Fighting Force 2": "wrong"})
+
+    def test_other_levels(self):
+        self.assertEqual(self.levels(ps3=[
+            ("Thor - God of Thunder (USA)", "Thor: Dieu du Tonnerre"),
+            ("Tetris (USA)", "\u30c6\u30c8\u30ea\u30b9"), ("\u30c6\u30c8 (Japan)", "Tetoris"),
+            ("Battle Rage - Mech Conflict (USA)", "Battle Rage"),
+            ("Seek and Destroy (USA)", "Shin Combat Choro Q"),
+            ("Official Xbox Magazine Game Disc 14 (USA)", "Official Xbox Magazine Game Disc 54"),
+            ("DiRT 3 (USA)", "Dirt 3"), ("DiRT (USA)", "Dirt 3"), ("Dead Island (USA)", "Dead Island"), ("Dead Island - Game of the Year Edition (USA)", "Dead Island"),
+            ("Lost Golem, The (Japan) [T-En by X]", "Golem no Maigo")]),
+            {"DiRT (USA)": "wrong", "Thor - God of Thunder (USA)": "language", "Tetris (USA)": "language", "Battle Rage - Mech Conflict (USA)": "vague",
+             "Seek and Destroy (USA)": "check", "Official Xbox Magazine Game Disc 14 (USA)": "demo",
+             "Dead Island - Game of the Year Edition (USA)": "minor", "Lost Golem, The (Japan) [T-En by X]": "minor"})
+
+    def test_fitting_titles_are_not_listed(self):
+        self.assertEqual(self.levels(ps2=[
+            ("Sims 2, The - Pets (USA)", "The Sims 2: Pets"), ("Disney-Pixar Cars (USA)", "Cars"),
+            ("Resident Evil Zero (USA)", "Resident Evil 0"), ("Fit in Six (USA)", "Fit in Six: Six Ways to Get in Shape"),
+            ("Donkey Kong - Barrel Blast (USA)", "Donkey Kong Jet Race", "Donkey Kong Barrel Blast"),
+            ("Crazy Taxi v1.004 (1999)(Sega)(US)", "Crazy Taxi"), ("Galleon (USA) (Proto)", "~Prototype~ Galleon"),
+            ("KnightTyme128.tap", "Knight Tyme"), ("RunningManThe(Unique).tzx", "The Running Man")]), {})
+
+    def test_display_title(self):
+        import audit_names
+        self.assertEqual(audit_names.display_title("Sims 2, The - Pets (USA) (En,Fr)"), "The Sims 2: Pets")
+        self.assertEqual(audit_names.display_title("DiRT (USA)"), "DiRT")
+
+
+class FixNames(unittest.TestCase):
+    ROM = {"id": 7, "fs_name": "Final Fantasy XI (USA).iso", "name": "Final Fantasy XIII", "ss_id": 1}
+
+    def test_plan(self):
+        import fix_names as F
+        odd = "What? (USA).iso"
+        live = {7: self.ROM, 8: {"id": 8, "fs_name": odd, "name": "x"}, 9: {"id": 9, "fs_name": "b.iso", "name": "B"}}
+        lists = {"p": [{"id": 7, "fs_name": self.ROM["fs_name"]}, {"id": 8, "fs_name": odd}, {"id": 9, "fs_name": "a.iso"}]}
+        want = {("p", self.ROM["fs_name"]): "Final Fantasy XI", ("p", odd): "What?", ("p", "a.iso"): "A", ("p", "gone.iso"): "G"}
+        todo, problems = F.plan(want, lists, live.get)
+        self.assertEqual([(r["id"], t) for _, r, t in todo], [(7, "Final Fantasy XI")])
+        self.assertEqual([fs for _, fs, _ in problems], [odd, "a.iso", "gone.iso"])
+        self.assertEqual(F.plan({("p", self.ROM["fs_name"]): "Final Fantasy XIII"}, lists, live.get), ([], []))
+
+    def test_write_sends_only_the_title_and_checks(self):
+        import fix_names as F, os, tempfile
+        sent, old = [], F.LOG
+        def romm(renames):
+            def call(method, path, form=None):
+                if method == "PUT": sent.append((path, form)); return None
+                return dict(self.ROM, name="Final Fantasy XI", **({"fs_name": "other.iso"} if renames else {}))
+            return call
+        try:
+            F.LOG = os.path.join(tempfile.mkdtemp(), "log")
+            F.write("p", self.ROM, "Final Fantasy XI", romm(False))
+            self.assertEqual(sent, [("/api/roms/7", {"name": "Final Fantasy XI"})])
+            self.assertRaises(SystemExit, F.write, "p", self.ROM, "Final Fantasy XI", romm(True))
+        finally: F.LOG = old
+
+    def test_ledger_last_line_wins(self):
+        import fix_names as F, os, tempfile
+        path = os.path.join(tempfile.mkdtemp(), "t.tsv")
+        with open(path, "w") as f: f.write(F.HEADER + "\n# note\nwii\ta.rvz\tOld\t\nwii\ta.rvz\tNew\n")
+        self.assertEqual(F.read_ledger(path), {("wii", "a.rvz"): "New"})
+
+
 class Accessory(unittest.TestCase):
     def test_cheat_discs_excluded(self):
         for name in ("Action Replay Max Pad", "GameShark v4", "Code Breaker 2"):

@@ -72,6 +72,44 @@ python3 report.py ps2              # -> reports/csv/ps2_*.csv
 python3 apply.py ps2 --apply       # create/sync public virtual collections
 ```
 
+## Checking RomM's titles
+
+RomM's metadata match sometimes picks another game, so a file gets the wrong title and artwork.
+
+```sh
+python3 audit_names.py                 # the platforms this tool manages, from the cached rom lists
+python3 audit_names.py --fetch         # download the lists again first, e.g. after fixing titles
+python3 audit_names.py --fetch psx     # any RomM platform
+python3 audit_names.py --all           # every RomM platform
+```
+
+It only reads from RomM and writes `reports/csv/NAME_AUDIT.csv` (`NAME_AUDIT_psx.csv` when you name a
+platform): one row per suspicious title with the
+title the file name suggests and a link to the game in RomM. Rows are sorted by `level`:
+
+| Level | Meaning |
+|---|---|
+| `wrong` | broken text, another number in the series, or a title that belongs to another file |
+| `language` | the title is in another language than the file name |
+| `vague` | only the start of the file's title |
+| `check` | the words differ: a wrong match, or the same game's name in another region |
+| `demo` | magazine, demo and kiosk discs |
+| `minor` | probably fine: special editions, a brand left out, Japanese titles of fan translations |
+
+### Correcting titles
+
+`fix_names.py` changes titles in RomM from a list you approved, and nothing else about the game or file.
+
+```sh
+python3 fix_names.py --propose    # suggestions -> reports/csv/TITLE_FIXES.csv; put yes in "approve"
+python3 fix_names.py --accept     # approved rows -> overrides/titles.tsv
+python3 fix_names.py              # show what would change
+python3 fix_names.py --apply      # change it (also needs dry_run: false)
+```
+
+RomM can't lock titles. A Complete rescan replaces them, and Update, Unmatched and Hashes scans can too,
+so run the last command again after such a scan.
+
 ## Platforms & sources
 
 | Platform | Source | Join key | Notes |

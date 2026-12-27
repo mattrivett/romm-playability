@@ -42,10 +42,8 @@ def slim(r):
             "regions": r.get("regions") or [], "revision": r.get("revision"),
             "files": [f.get("name") for f in (r.get("files") or [])][:5]}
 
-def main():
-    if not TOKEN: raise SystemExit("ROMM_API_TOKEN is not set")
-    platform = sys.argv[1]
-    import plat_config; platform_id = plat_config.platform_id(platform)
+def fetch(platform, platform_id):
+    """Download a platform's rom list to cache/roms_<platform>.json."""
     out = f"{ROOT}/cache/roms_{platform}.json"
     roms, offset = [], 0
     while True:
@@ -59,9 +57,15 @@ def main():
     os.makedirs(os.path.dirname(out), exist_ok=True)
 
     tmp = out + ".tmp"
-    json.dump(roms, open(tmp, "w"))
+    with open(tmp, "w") as f:
+        json.dump(roms, f)
     os.replace(tmp, out)   # never leave a half-written rom list behind
     print(f"saved {len(roms)} roms -> {out}")
+
+def main():
+    if not TOKEN: raise SystemExit("ROMM_API_TOKEN is not set")
+    platform = sys.argv[1]
+    fetch(platform, plat_config.platform_id(platform))
 
 if __name__ == "__main__":
     main()

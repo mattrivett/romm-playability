@@ -96,6 +96,19 @@ match3 runs, per rom, after accessory/nongame filtering and serial/title-id join
 - overrides.resolve(): LAST rule per rom wins (append-only ledger); earlier conflicting rules are reported as
   "superseded" in override_problems, not printed.
 
+## RomM title audit (2026-12-27)
+- audit_names.py compares RomM titles with file names (reuses match3's normalizing and number rules). Read-only.
+  Works on any RomM platform (--all for every one); sets whose file names are short set names are skipped. Owners are looked up across all platforms audited in the same run.
+
+- fix_names.py writes titles, only from overrides/titles.tsv (approved by a person) and only with --apply and
+  dry_run: false. Send ONLY `name` to PUT /api/roms/{id}: the endpoint runs fs_name through sanitize_filename and
+  RENAMES THE FILE ON DISK if that changes it, hence rename_risk().
+- RomM 5.5.2 scans and titles (from its source: handler/scan/merge.py): Quick/New platforms keep them; Complete
+  replaces them; Update/Unmatched/Hashes keep a name unless it equals the file name without tags or a name some
+  provider gave. locked_fields covers only cover and manual.
+- A match removed by hand is not remembered: Unmatched and Complete scans look the game up again; Update only
+  refreshes the providers that already have an id.
+
 ## Tier policy (owner decision 2026-12-26)
 - Playable = completable start to finish, glitches allowed. Partial = gets in-game but significant/blocking issues.
   Broken = never reaches gameplay. No "playable-issues" tier and no Untested collection.
