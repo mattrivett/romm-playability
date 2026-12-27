@@ -69,3 +69,5 @@ block	file:Disney-Pixar Ratatouille (USA).iso
 block	file:Nickelodeon Teenage Mutant Ninja Turtles - Danger of the Ooze (USA, Europe).iso
 block	file:Tropico 3 (USA, Europe) (En,Fr,De,Es,It).iso
 force	file:Walking Dead, The - Season Two - A Telltale Games Series (USA, Europe).iso	The Walking Dead: Season 2
+# 2026-12-27 owner approved: was rated as a different game
+force	file:Call of Duty - World at War (USA, Europe).iso	Call Of Duty: World At War	own entry in the source list

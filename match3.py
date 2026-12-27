@@ -24,7 +24,7 @@ ACCESSORY_RE = re.compile(
     r"\b(action replay|gameshark|game shark|codebreaker|code breaker|xploder|wild card|max drive"
     r"|cheat|memory card|drive thru|dvd player|network adapter|eyetoy|singstar (?:mic|kit)"
     r"|boot disk|infi?nite (loop|duty)|free mc ?boot|fmc ?boot|gs (?:v3|v4)|ultra boot"
-    r"|power.?flash|swap magic|magikey|code junkie)\b", re.I)
+    r"|power.?flash|power.?saves|swap magic|magikey|code junkie)\b", re.I)
 
 # not games: demo/sampler/magazine discs, kiosk builds. Matched on normalized
 # titles (lowercase, punctuation -> space), plus "(Demo)"/"(Kiosk)" file tags.
@@ -79,7 +79,7 @@ def expand_bare_years(t):
         return m.group(0)
     return BARE_YEAR.sub(f, t)
 
-def norm_title(t, from_file=False):
+def norm_title(t, from_file=False, years=True):
     if not t: return ""
     # strip symbols BEFORE NFKD (which decomposes TM -> "TM" letters, defeating later strip)
     t = re.sub(r"[\u2122\u00ae\u00a9\u2120\u2103\u2116]", " ", t)
@@ -103,8 +103,7 @@ def norm_title(t, from_file=False):
     t = re.sub(r"\b(the|a|an)\b", " ", t)
     t = re.sub(r"[^a-z0-9 ]+", " ", t)
     t = re.sub(r"\s+", " ", t).strip()
-    t = expand_bare_years(t)
-    return t
+    return expand_bare_years(t) if years else t
 
 SPORT_TOKENS = {"nfl","nhl","nba","mlb","mls","ncaa","fifa","ufc","wwe","twda"}
 def sport_conflict(a, b):
@@ -117,6 +116,41 @@ def conflict_years(a, b):
     ya = {m.group(0) for m in YEAR_RE.finditer(a)}
     yb = {m.group(0) for m in YEAR_RE.finditer(b)}
     return bool(ya and yb and not (ya & yb))
+
+# numerals norm_title leaves as letters, plus spelled-out numbers
+NUMBER_WORDS = {"v": 5, "xi": 11, "xii": 12, "xiii": 13, "xiv": 14, "xv": 15, "xvi": 16,
+                "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+
+def title_numbers(title):
+    """Sequel numbers and years in a raw title or file name, tags and versions ignored."""
+    t = re.sub(r"\bv\d+\.\d+\b", " ", re.sub(r"\([^)]*\)", " ", (title or "").replace("_", " ")), flags=re.I)
+    t = re.sub(r"\bIIX\b", "II X", t)
+    out = []
+    for tok in norm_title(t, years=False).split():
+        if tok in NUMBER_WORDS: out.append(str(NUMBER_WORDS[tok]))
+        else: out += re.findall(r"\d+", tok)
+    return out
+
+def number_conflict(a, b, both=False):
+    """True when two title_numbers() lists name different entries of a series:
+    3 vs 5, or 2 vs nothing. "1" vs nothing is the same game, and a year on one
+    side only is left to conflict_years(). both=True needs a differing number on
+    each side, for names where one may just carry more words ("... 50 Wacky Jobs")."""
+    if "".join(a) == "".join(b): return False   # "20-02" / "2002", "1/149" / "1149"
+    a, b = [int(n) for n in a], [int(n) for n in b]
+    is_year = lambda n: 1970 <= n <= 2039
+    def left(x, y):
+        short = {n % 100 for n in y if is_year(n)}   # 08 == 2008
+        long = {n % 100 for n in x if is_year(n)}
+        return [n for n in x if n not in y and n != 1 and not is_year(n) and n not in short and n not in long]
+    la, lb = left(a, b), left(b, a)
+    return bool(la and lb) if both else bool(la or lb)
+
+def usable_id(i):
+    """False for 8-hex Xbox title ids without a publisher code (two ASCII characters):
+    FFED2000 is on every add-on content disc, 00000000 on homebrew."""
+    if not re.fullmatch(r"[0-9A-F]{8}", i): return True
+    return all(chr(int(i[n:n + 2], 16)).isalnum() and int(i[n:n + 2], 16) < 128 for n in (0, 2))
 
 def subset_direction(probe, src):
     """Return (ok, direction) where probe tokens appear in-order inside src tokens.
@@ -171,7 +205,7 @@ def load_source(platform):
         e = dict(e)
         e["title"] = e["titles"][0] if e["titles"] else ""
         for i in e["ids"]:
-            by_serial.setdefault(i, e)
+            if usable_id(i): by_serial.setdefault(i, e)
         for t in dict.fromkeys(e["titles"]):
             k = norm_title(t)
             if k: by_title[k].append(e)
@@ -208,6 +242,8 @@ def main():
     for k in src_keys:
         if len(k.split()) >= 2:
             tokenset_index.setdefault(token_key(k), k)
+    src_numbers = {k: title_numbers(next((t for t in lst[0]["titles"] if norm_title(t) == k), k))
+                   for k, lst in by_title.items()}
     results, unmatched, review, accessory, nongame = [], [], [], [], []
 
     def emit(r, probe, cand, how):
@@ -257,8 +293,14 @@ def main():
                 emit(r, None, by_serial[sm.group(1).replace("-", "")], "serial"); continue
 
         probes = [p for p in (norm_title(name), norm_title(fname, from_file=True)) if p]
-        # pass 1: exact normalized title (RomM name, then file name)
-        hit = next((p for p in probes if p in by_title), None)
+        name_numbers, file_numbers = title_numbers(name), title_numbers(fname)
+        numbers = {norm_title(fname, from_file=True): file_numbers, norm_title(name): name_numbers}
+        # pass 1: exact normalized title. File name first: RomM's name comes from a
+        # metadata match that can pick another game of the series
+        hit = next((p for p in [norm_title(fname)] + probes if p and p in by_title), None)
+        if hit and hit != norm_title(fname) and hit == probes[0] and number_conflict(name_numbers, file_numbers, both=True):
+            review.append({"rom_id": rid, "rom_title": fname, "near": by_title[hit][0].get("title"),
+                           "score": "name-file-number"}); continue
         if hit:
             emit(r, hit, by_title[hit][0], "title-exact"); continue
         # pass 2: brand prefix dropped ("Disney Pixar Ratatouille" -> "Ratatouille")
@@ -297,7 +339,8 @@ def main():
                     auto_hit = auto_hit or by_title[k][0]
                 elif direction == "suffix-pad" and review_hit is None and not conflict_years(probe, k):
                     # series-year style suffix => review only
-                    if re.search(r"\d", " ".join(k.split()[len(probe.split()):])) or YEAR_RE.search(k):
+                    if (re.search(r"\d", " ".join(k.split()[len(probe.split()):])) or YEAR_RE.search(k)
+                            or number_conflict(numbers[probe], src_numbers[k])):
                         review_hit = (k, by_title[k][0]); continue
                     auto_hit = auto_hit or by_title[k][0]   # pure-word suffix ("the video game")
                 elif direction == "mixed" and review_hit is None:
@@ -315,7 +358,7 @@ def main():
         for probe in probes:
             for k in src_keys:
                 if abs(len(k) - len(probe)) > max(8, len(probe) // 3): continue
-                if conflict_years(probe, k): continue
+                if conflict_years(probe, k) or number_conflict(numbers[probe], src_numbers[k]): continue
                 s = difflib.SequenceMatcher(None, probe, k).ratio()
                 if s > bs: bs, best, bestk, best_probe = s, by_title[k][0], k, probe
         demoted = None
