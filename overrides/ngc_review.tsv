@@ -12,3 +12,10 @@ block	file:Shonen Jump's One Piece - Grand Battle (USA).rvz
 block	file:Tom Clancy's Ghost Recon (USA).rvz
 block	file:Tom Clancy's Splinter Cell - Double Agent (USA) (En,Fr,Es) (Disc 1).rvz
 block	file:Tom Clancy's Splinter Cell - Double Agent (USA) (En,Fr,Es) (Disc 2).rvz
+# 2026-12-27 owner approved: matched to a different game
+block	file:Nickelodeon Avatar - The Last Airbender (USA).rvz		wrong match: Avatar: Into the Inferno
+block	file:Metroid Prime (USA).rvz		wrong match: Metroid Prime: Trilogy
+block	file:Metroid Prime (USA) (Rev 1).rvz		wrong match: Metroid Prime: Trilogy
+block	file:Metroid Prime (USA) (Rev 2).rvz		wrong match: Metroid Prime: Trilogy
+block	file:Naruto - Clash of Ninja 4 (Japan) [T-En by NicholasMoser v2.1.0] [n].zip		wrong match: Naruto: Clash of Ninja 2
+block	file:Teenage Mutant Ninja Turtles (USA).rvz		wrong match: Nickelodeon Teenage Mutant Ninja Turtles
