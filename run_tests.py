@@ -84,7 +84,82 @@ class ApplyGuards(unittest.TestCase):
             A.ROOT = old
 
 
+    def test_frozen_ids_forms(self):
+        import apply as A
+        k = "safety:\n  existing_collection_ids:"
+        self.assertEqual(A.frozen_ids(k + " [1, 2]\n"), {1, 2})
+        self.assertEqual(A.frozen_ids(k + " []\n"), set())
+        self.assertEqual(A.frozen_ids(k + " [\n    1,\n    2\n  ]\n"), {1, 2})
+        self.assertEqual(A.frozen_ids(k + "\n    - 1\n    - '2'\nplatforms:\n"), {1, 2})
+        self.assertEqual(A.frozen_ids(k + "\n  - 1\n  - 2"), {1, 2})
+        self.assertEqual(A.frozen_ids("safety: {}\n"), set())
+        for bad in (k + "\n", k + " 5\n", k + " [1, x]\n", k + "\n    - abc\n", k + " [1, 2\n",
+                    "safety: {existing_collection_ids: [1]}\n"):
+            with self.assertRaises(SystemExit, msg=bad):
+                A.frozen_ids(bad)
+
+    def test_local_config_does_not_unprotect_ids(self):
+        import apply as A, tempfile, os
+        d, old = tempfile.mkdtemp(), A.ROOT
+        try:
+            A.ROOT = d
+            with open(os.path.join(d, "config.yaml"), "w") as f:
+                f.write("safety:\n  dry_run: true\n  existing_collection_ids: [3]\n")
+            with open(os.path.join(d, "config.local.yaml"), "w") as f:
+                f.write("safety:\n  dry_run: true\n")
+            self.assertEqual(A.load_cfg()["existing_collection_ids"], [3])
+        finally:
+            A.ROOT = old
+
+
+class Refresh(unittest.TestCase):
+    def test_one_failure_does_not_stop_the_rest(self):
+        import os, shutil, subprocess, tempfile
+        d = tempfile.mkdtemp()
+        for sub in ("scripts", "state", "fetchers", "reports"):
+            os.makedirs(os.path.join(d, sub))
+        shutil.copy(os.path.join(M.ROOT, "scripts", "refresh.sh"), os.path.join(d, "scripts"))
+        ok = "import sys\n"
+        files = {"plat_config.py": "print('src')\n", "fetchers/src.py": ok, "fetch_romm.py": ok, "apply.py": ok,
+                 "report.py": ok, "match3.py": "import sys, json\np = sys.argv[1]\nif p == 'aaa': sys.exit(1)\n"
+                 "json.dump({'summary': p + ' fine'}, open('reports/%s_changes.json' % p, 'w'))\n",
+                 "state/aaa.json": "{}", "state/bbb.json": "{}"}
+        for name, text in files.items():
+            with open(os.path.join(d, name), "w") as f:
+                f.write(text)
+        r = subprocess.run(["sh", os.path.join(d, "scripts", "refresh.sh")], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("bbb fine", r.stdout)
+        self.assertIn("refresh finished with failures: aaa", r.stdout)
+
+
 class SourceFormat(unittest.TestCase):
+    def test_too_few_rated_entries_keeps_previous_file(self):
+        import sys, os, tempfile
+        sys.path.insert(0, os.path.join(M.ROOT, "fetchers"))
+        import common
+        old, common.ROOT = common.ROOT, tempfile.mkdtemp()
+        try:
+            good = [common.entry([f"g{i}"], "Playable", "playable") for i in range(3)]
+            path = common.write_source("fake", good, minimum=3)
+            before = open(path).read()
+            untested = [common.entry([f"g{i}"], "new-word", "untested") for i in range(9)]
+            for entries in ([], untested):       # empty, or status vocabulary changed
+                with self.assertRaises(SystemExit):
+                    common.write_source("fake", entries, minimum=3)
+            self.assertEqual(open(path).read(), before)
+            common.write_source("fake", [], skipped="bot wall", minimum=3)
+        finally:
+            common.ROOT = old
+
+    def test_pcsx2_js_string_unescape(self):
+        import json, os, sys
+        sys.path.insert(0, os.path.join(M.ROOT, "fetchers"))
+        import pcsx2_site
+        want = [{"title": 'Guilty Gear X Plus "By Your Side"'}, {"title": "Tony Hawk's \u014ckami"}]
+        js = json.dumps(want, ensure_ascii=False).replace("\\", "\\\\").replace("'", "\\'")
+        self.assertEqual(json.loads(pcsx2_site.unescape_js(js)), want)
+
     def test_entry_normalizes_ids_and_titles(self):
         import sys, os
         sys.path.insert(0, os.path.join(M.ROOT, "fetchers"))
@@ -176,15 +251,16 @@ class Overrides(unittest.TestCase):
 
 
 class ApplyPlan(unittest.TestCase):
-    def _plan(self, live, state, frozen=()):
+    def _plan(self, live, state, frozen=(), adopt=False):
         import apply as A
-        old = A.get_collection
+        old, old_list = A.get_collection, A.list_collections
+        A.list_collections = lambda: [dict(c, id=i) for i, c in live.items()]
         A.get_collection = lambda cid: live.get(cid)
         try:
             rep = {"results": [{"rom_id": 1, "tier": "playable"}, {"rom_id": 2, "tier": "playable"}]}
-            return A.build_plan("xbox", rep, state, {"existing_collection_ids": list(frozen)})
+            return A.build_plan("xbox", rep, state, {"existing_collection_ids": list(frozen)}, adopt)
         finally:
-            A.get_collection = old
+            A.get_collection, A.list_collections = old, old_list
 
     def test_plan_uses_live_membership_and_reports_drift(self):
         state = {"collection_ids": {"playable": 7}, "members": {"playable": [1, 9]}}
@@ -207,6 +283,21 @@ class ApplyPlan(unittest.TestCase):
         state = {"collection_ids": {"playable": 7}, "members": {}}
         with self.assertRaises(SystemExit):
             self._plan({7: {"name": "XBOX - Playable", "rom_ids": []}}, state, frozen=[7])
+
+
+    def test_untracked_same_name_aborts_unless_adopted(self):
+        import apply as A
+        empty = {"collection_ids": {}, "members": {}}
+        ours = {7: {"name": "XBOX - Playable", "rom_ids": [1, 5], "description": A.DESCRIPTION}}
+        with self.assertRaises(SystemExit):
+            self._plan(ours, empty)
+        t = self._plan(ours, empty, adopt=True)[0]
+        self.assertEqual((t["cid"], t["add"], t["remove"]), (7, [2], [5]))
+        with self.assertRaises(SystemExit):                       # frozen always wins
+            self._plan(ours, empty, frozen=[7], adopt=True)
+        theirs = {7: {"name": "XBOX - Playable", "rom_ids": [1], "description": "my list"}}
+        with self.assertRaises(SystemExit):                       # human's: never adopted
+            self._plan(theirs, empty, adopt=True)
 
 
 class MatchPasses(unittest.TestCase):

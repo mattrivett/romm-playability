@@ -53,7 +53,11 @@ require an agent — see README.md; this file is for whoever edits the code.
 - config gate parsing ignores comments, anchors at line start, fails safe to dry-run. Token required.
 - ps2 never gets a "Not Playable" collection (PCSX2 list is tested-working only) — see NO_BROKEN_COLLECTION in apply.py.
 - Known bias: when several source entries share a normalized title, match3 takes the BEST tier (regions/versions can overstate Playable). Revisit if verdicts look rosy.
-- Tier maps live in match3.py load_source(); config.yaml only supplies romm_platform_id.
+- Tier maps live in each adapter (TIER_MAP); config.yaml supplies romm_platform_id and source.
+- existing_collection_ids: [1, 2] or "- 1" list form, union of config.yaml + config.local.yaml; unparseable aborts.
+- apply.py aborts when an untracked collection already has our name (lost state/). --adopt takes it over only if
+  its description says this tool made it; it is a human decision, never add it to refresh.sh.
+- write_source(minimum=) floors: fewer RATED entries than plausible aborts and keeps the previous source file.
 - Dolphin fetcher doesn't cache transient errors (retried next run); region tags are stripped from page titles.
 
 ## Architecture (2026-12-26 refactor)

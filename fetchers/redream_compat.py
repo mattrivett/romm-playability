@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOPROXY = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 SOURCE = "redream_compat"
+MIN_RATED = 600  # about 60% of the Dec 2026 count; see common.write_source
 RAW = f"{ROOT}/cache/redream_compat.json"
 TIER_MAP = {"Playable": "playable", "Starts": "partial", "Menus": "partial", "Broken": "broken"}
 
@@ -24,7 +25,7 @@ def normalize(raw):
 
 def main():
     if common.from_cache_requested():
-        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
+        common.write_source(SOURCE, normalize(common.load_raw(RAW)), minimum=MIN_RATED); return
     req = urllib.request.Request("https://redream.io/compatibility",
                                  headers={"User-Agent": "Mozilla/5.0"})
     with NOPROXY.open(req, timeout=60) as r:
@@ -42,7 +43,7 @@ def main():
     out = f"{ROOT}/cache/redream_compat.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     common.save_raw(out, entries)
-    common.write_source(SOURCE, normalize(entries))
+    common.write_source(SOURCE, normalize(entries), minimum=MIN_RATED)
     from collections import Counter
     uniq = len({e["title"] for e in entries})
     print(f"redream: {len(entries)} rows ({uniq} unique titles) -> {out}")

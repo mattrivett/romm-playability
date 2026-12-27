@@ -48,6 +48,7 @@ def get(url, token):
     raise SystemExit("github api failed: " + url)
 
 SOURCE = "vita3k_issues"
+MIN_RATED = 2000  # about 60% of the Dec 2026 count; see common.write_source
 RAW = f"{ROOT}/cache/vita3k_compat.json"
 TIER_MAP = {"Playable": "playable", "Ingame +": "partial", "Ingame -": "partial",
             "Intro": "broken", "Bootable": "broken"}
@@ -59,7 +60,7 @@ def normalize(raw):
 
 def main():
     if common.from_cache_requested():
-        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
+        common.write_source(SOURCE, normalize(common.load_raw(RAW)), minimum=MIN_RATED); return
     token = gh_token()
     if not token: print("no GitHub token found; anonymous mode (slow, may cap)")
     issues, page = [], 1
@@ -87,7 +88,7 @@ def main():
     out = f"{ROOT}/cache/vita3k_compat.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     common.save_raw(out, entries)
-    common.write_source(SOURCE, normalize(entries))
+    common.write_source(SOURCE, normalize(entries), minimum=MIN_RATED)
     from collections import Counter
     print(f"vita3k: {len(entries)} titled issues -> {out}")
     print("status distribution:", dict(Counter(e["status"] for e in entries)))

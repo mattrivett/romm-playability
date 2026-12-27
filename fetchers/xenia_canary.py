@@ -18,6 +18,7 @@ URLS = {"canary": "https://raw.githubusercontent.com/xenia-manager/database/main
         "stable": "https://raw.githubusercontent.com/xenia-manager/database/main/data/game-compatibility/stable.json"}
 
 SOURCE = "xenia_canary"
+MIN_RATED = 1200  # about 60% of the Dec 2026 count; see common.write_source
 RAW = f"{ROOT}/cache/xenia_canary.json"
 # Playable = fully playable; Gameplay = playable w/ issues; Loads = menu only
 TIER_MAP = {"Playable": "playable", "Gameplay": "partial", "Loads": "broken",
@@ -30,7 +31,7 @@ def normalize(raw):
 
 def main():
     if common.from_cache_requested():
-        common.write_source(SOURCE, normalize(common.load_raw(RAW))); return
+        common.write_source(SOURCE, normalize(common.load_raw(RAW)), minimum=MIN_RATED); return
     merged = {}
     for name in ("stable", "canary"):  # canary wins on conflicts (fresher)
         req = urllib.request.Request(URLS[name], headers={"User-Agent": "Mozilla/5.0"})
@@ -43,7 +44,7 @@ def main():
     out = f"{ROOT}/cache/xenia_canary.json"
     os.makedirs(f"{ROOT}/cache", exist_ok=True)
     common.save_raw(out, data)
-    common.write_source(SOURCE, normalize(data))
+    common.write_source(SOURCE, normalize(data), minimum=MIN_RATED)
     from collections import Counter
     print(f"xenia merged: {len(data)} entries -> {out}")
     print("state distribution:", dict(Counter(e.get("state") for e in data)))

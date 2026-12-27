@@ -1,7 +1,7 @@
 # romm-playability configuration
 # Copy to config.local.yaml (git-ignored) for your own values.
-# NOTE: status->tier maps live in match3.py load_source(); collection names in
-# apply.py. Only romm_platform_id is read from platforms: below.
+# NOTE: status->tier maps live in each fetchers/<source>.py (TIER_MAP);
+# collection names in apply.py.
 
 romm:
   # Your RomM base URL. MUST be HTTPS if the client's secret comes from an
@@ -19,6 +19,7 @@ safety:
     - modify_existing_collection_ids
   # Collection ids that predate this tool and must never be modified/deleted.
   # Find yours: GET <base_url>/api/collections
+  # Ids from this file and config.local.yaml are combined.
   existing_collection_ids: []
 
 
