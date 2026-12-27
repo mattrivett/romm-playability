@@ -176,12 +176,41 @@ class SourceFormat(unittest.TestCase):
             {"titles": [{"title": "Resistance"}]}]}]}}}
         e = rpcs3_api.normalize(raw)[0]
         self.assertEqual((e["titles"], e["ids"], e["tier"]), (["Resistance"], ["BLUS30001"], "partial"))
-        d = dolphin_wiki.normalize({"Mario Kart Wii": 4, "Foo": "no-rating", "Bar": 1})
-        self.assertEqual(sorted((x["titles"][0], x["tier"]) for x in d),
-                         [("Bar", "broken"), ("Mario Kart Wii", "playable")])
+        d = dolphin_wiki.normalize({"Mario Kart Wii": 4, "Bar": 1, "New": 0, "Galaga (NES)": 5,
+                                    "Ratatouille (GC)": 3}, {"MKWii": "Mario Kart Wii", "Nope": None})
+        self.assertEqual([(x["titles"], x["tier"], x.get("platforms")) for x in d],
+                         [(["Mario Kart Wii", "MKWii"], "playable", None), (["Bar"], "broken", None),
+                          (["New"], "untested", None), (["Ratatouille (GC)"], "partial", ["ngc"])])
         y = yuzu_compat.normalize([{"title": "ARMS", "compatibility": 0,
                                     "releases": [{"id": "01009B500007C000"}]}])[0]
         self.assertEqual((y["ids"], y["tier"]), (["01009B500007C000"], "playable"))
+
+    def test_dolphin_category_page_and_titles(self):
+        import sys, os
+        sys.path.insert(0, os.path.join(M.ROOT, "fetchers"))
+        import dolphin_wiki as d
+        page = ('<li><a href="/x" title="Nav">n</a></li><div id="mw-pages">out of 1,234 total.'
+                '<a href="/index.php?title=C&amp;pagefrom=B#mw-pages">next page</a>'
+                '<li><a href="/index.php?title=A" title="Tom &amp; Jerry">x</a></li></div>')
+        self.assertEqual(d.parse_category(page), (["Tom & Jerry"], "/index.php?title=C&pagefrom=B#mw-pages", 1234))
+        self.assertEqual(d.wiki_style("007 - Quantum of Solace (USA) (En,Fr)"), "007: Quantum of Solace")
+        self.assertEqual(d.wiki_style("Hobbit, The - The Prelude (USA)"), "The Hobbit: The Prelude")
+        self.assertEqual(d.wiki_style("Ant Bully, The (USA)"), "The Ant Bully")
+
+    def test_platform_tagged_entries(self):
+        import json, os, tempfile, plat_config
+        d = tempfile.mkdtemp(); os.makedirs(os.path.join(d, "cache"))
+        ent = lambda t, tier, **k: {"titles": [t], "ids": [], "status": "", "tier": tier, **k}
+        json.dump({"schema": 1, "source": "fake", "skipped": None, "entries": [
+            ent("Football", "playable"), ent("Football (Wii)", "broken", platforms=["wii"])]},
+            open(os.path.join(d, "cache", "source_fake.json"), "w"))
+        old_root, old_src = M.ROOT, plat_config.source
+        try:
+            M.ROOT = d; plat_config.source = lambda p: "fake"
+            tiers = lambda p: [e["tier"] for e in M.load_source(p)[0]["football"]]
+            self.assertEqual((tiers("wii"), tiers("ngc")), (["broken"], ["playable"]))
+        finally:
+            M.ROOT = old_root; plat_config.source = old_src
 
     def test_load_source_reads_normalized_file(self):
         import json, os, tempfile, plat_config

@@ -14,6 +14,7 @@ Every adapter writes ONE normalized file the matcher reads:
        "ids":    ["SLUS20547", "0100ABCD...", ...],     # normalized: upper, no dashes
        "status": "<raw source status>",
        "tier":   "playable" | "partial" | "broken" | "untested",
+       "platforms": ["wii"],   # optional: entry only counts for these platforms
        ...optional extras (region, ...)}
     ]
   }

@@ -19,3 +19,9 @@ block	file:Metroid Prime (USA) (Rev 1).rvz		wrong match: Metroid Prime: Trilogy
 block	file:Metroid Prime (USA) (Rev 2).rvz		wrong match: Metroid Prime: Trilogy
 block	file:Naruto - Clash of Ninja 4 (Japan) [T-En by NicholasMoser v2.1.0] [n].zip		wrong match: Naruto: Clash of Ninja 2
 block	file:Teenage Mutant Ninja Turtles (USA).rvz		wrong match: Nickelodeon Teenage Mutant Ninja Turtles
+# 2026-12-27 owner approved: the wiki list now has these games' own pages (replaces the blocks above)
+force	file:Nickelodeon Avatar - The Last Airbender (USA).rvz	Avatar: The Last Airbender (GC)	own wiki page
+force	file:Metroid Prime (USA).rvz	Metroid Prime (GC)	own wiki page
+force	file:Metroid Prime (USA) (Rev 1).rvz	Metroid Prime (GC)	own wiki page
+force	file:Metroid Prime (USA) (Rev 2).rvz	Metroid Prime (GC)	own wiki page
+force	file:Teenage Mutant Ninja Turtles (USA).rvz	Teenage Mutant Ninja Turtles (GC)	own wiki page
