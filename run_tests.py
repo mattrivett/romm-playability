@@ -220,6 +220,18 @@ class SearchTerms(unittest.TestCase):
         self.assertEqual(F.search(r, call), ({"name": hit["name"], "ss_id": 22186}, True))
         self.assertEqual(F.search(r, lambda m, p, params: []), (None, False))
 
+    def test_brands_and_discs(self):
+        import find_matches as F
+        rom = lambda t: {"id": 1, "fs_name": t + ".iso", "fs_name_no_ext": t, "name": t}
+        self.assertEqual(F.terms(rom("DreamWorks Shrek the Third (USA)"))[:2], ["DreamWorks Shrek the Third", "Shrek the Third"])
+        self.assertEqual(F.terms(rom("Disney's Tarzan - Untamed (USA)"))[1], "Tarzan: Untamed")
+        self.assertEqual(F.terms(rom("Walt Disney Pictures Bolt (USA)"))[0], "Bolt")
+        self.assertEqual(F.title(rom("Disney Infinity (USA)")), "Disney Infinity")
+        for t in ("Official Xbox Magazine Game Disc 54e (USA)", "Xbox Demo Disk Version 1.4 (USA) (EB)", "Experience Disc Version 1.5V3, The (USA)"):
+            self.assertTrue(F.is_disc(rom(t)), t)
+        for t in ("Demolition Racer (USA)", "Halo 2 (USA) (Demo)"):
+            self.assertFalse(F.is_disc(rom(t)), t)
+
 
 class FixMatches(unittest.TestCase):
     ROW = dict(approve="yes", platform="wii", file="A (USA).rvz", clear_ids="igdb_id hasheous_id", ss_id="7", launchbox_id="keep",
