@@ -120,7 +120,8 @@ match3 runs, per rom, after accessory/nongame filtering and serial/title-id join
   subtitle, main title or longest word. RomM returns an empty list when the ScreenScraper quota is used up, no error.
 - fix_matches.py writes only rows a person marked yes. RomM keeps a new ss_id/launchbox_id even when the provider
   returned nothing, so it checks that <provider>_metadata was filled. RomM refetches media only for a CHANGED ss_id or
-  launchbox_id, so a cover that came from a cleared match is replaced by sending url_cover. Summary and screenshots of
+  launchbox_id, so a cover that came from a cleared match is replaced by sending url_cover. On a LaunchBox refetch RomM
+  may pick another region's picture, so a listed cover that is not ScreenScraper's is always sent as url_cover. Summary and screenshots of
   the old match can stay when the new record has none: look at the results.
 - With PLAYMATCH_API_ENABLED, RomM submits every manual match to a public index (off here; see /api/heartbeat).
 
