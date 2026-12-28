@@ -25,7 +25,7 @@ from match3 import number_conflict, title_numbers
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CACHE = f"{ROOT}/cache/match_search.json"
 PLACEHOLDER = "/Images/000002.png"                    # RetroAchievements' "No Screenshot Found"
-LINKED = ("ra_id", "sgdb_id", "tgdb_id")              # ids that follow a wrong match
+LINKED = ("ra_id", "sgdb_id", "tgdb_id", "ss_id", "launchbox_id")   # ids that follow a wrong match
 FIELDS = ["approve", "platform", "file", "romm_title", "problem", "belongs_to", "clear_ids", "found",
           "ss_id", "launchbox_id", "sgdb_id", "cover_from", "cover_link", "igdb_id", "rom_id", "link"]
 

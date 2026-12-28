@@ -181,7 +181,7 @@ class FindMatches(unittest.TestCase):
 
     def test_find(self):
         import find_matches as F
-        dd = dict(igdb_id=1, hasheous_id=2, ra_id=3)
+        dd = dict(igdb_id=1, hasheous_id=2, ra_id=3, ss_id=4)
         roms = [self.rom(1, "Mario Kart Wii (USA)", "mario-kart-double-dash", **dd, sgdb_id=9),
                 self.rom(2, "Mario Kart - Double Dash!! (USA)", "mario-kart-double-dash", **dd, sgdb_id=8),
                 self.rom(3, "Rock Band (USA)", None, igdb_id=5), self.rom(4, "Rock Band (Europe)", "rock-band", igdb_id=5),
@@ -192,7 +192,7 @@ class FindMatches(unittest.TestCase):
                 self.rom(10, "Tetris (USA)", cover=""), self.rom(11, "Pong (USA)")]
         roms[10]["url_cover"] = "https://retroachievements.org" + F.PLACEHOLDER
         got = {r["id"]: (p, c) for r, p, _, c in F.find(roms)}
-        self.assertEqual(got, {1: ("wrong-match", ["igdb_id", "hasheous_id", "ra_id"]), 5: ("wrong-match", ["igdb_id"]),
+        self.assertEqual(got, {1: ("wrong-match", ["igdb_id", "hasheous_id", "ra_id", "ss_id"]), 5: ("wrong-match", ["igdb_id"]),
                                6: ("shared-match", []), 7: ("shared-match", []), 10: ("no-cover", []), 11: ("no-cover", [])})
 
     def test_pick_needs_the_same_title_and_hides_screenscraper_links(self):
@@ -221,6 +221,10 @@ class FixMatches(unittest.TestCase):
         done = {**self.LIVE, "igdb_id": None, "hasheous_id": None, "ss_id": 7}
         self.assertEqual(X.plan([self.ROW], lambda i: done), ([], []))
         self.assertEqual(X.changes(self.ROW, {**done, "path_cover_small": ""}), {"url_cover": "http://c"})
+        keeps = {**self.ROW, "ss_id": "keep"}         # nothing new to fetch, so a cover from the wrong match would stay
+        igdb = {**self.LIVE, "url_cover": "https://images.igdb.com/x.jpg"}
+        self.assertEqual(X.changes(keeps, igdb), {"igdb_id": "", "hasheous_id": "", "url_cover": "http://c"})
+        self.assertNotIn("url_cover", X.changes(keeps, {**igdb, "url_cover": "https://media.retroachievements.org/x.png"}))
         for other in ({"fs_name": "B.rvz"}, {"igdb_id": 8}):
             todo, problems = X.plan([self.ROW], lambda i: {**self.LIVE, **other})
             self.assertEqual((len(todo), len(problems)), (0, 1))

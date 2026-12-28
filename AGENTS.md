@@ -117,8 +117,9 @@ match3 runs, per rom, after accessory/nongame filtering and serial/title-id join
 - ScreenScraper cover links contain a developer password: never write them to a report. state/match_backups/ holds
   full records with such links: never commit or share it.
 - fix_matches.py writes only rows a person marked yes. RomM keeps a new ss_id/launchbox_id even when the provider
-  returned nothing, so it checks that <provider>_metadata was filled. Sending url_cover (a game that already has the
-  right id but no cover) is covered by tests only, not yet used on the live library.
+  returned nothing, so it checks that <provider>_metadata was filled. RomM refetches media only for a CHANGED ss_id or
+  launchbox_id, so a cover that came from a cleared match is replaced by sending url_cover. Summary and screenshots of
+  the old match can stay when the new record has none: look at the results.
 - With PLAYMATCH_API_ENABLED, RomM submits every manual match to a public index (off here; see /api/heartbeat).
 
 ## Tier policy (owner decision 2026-12-26)

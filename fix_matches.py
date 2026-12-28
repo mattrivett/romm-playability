@@ -26,6 +26,9 @@ SET = ("ss_id", "launchbox_id", "sgdb_id")
 CLEAR = ("igdb_id", "hasheous_id", "ra_id", "tgdb_id") + SET
 IDS = CLEAR + ("moby_id", "flashpoint_id", "hltb_id", "gamelist_id", "libretro_id")
 
+COVER_HOST = {"igdb_id": "igdb.com", "ra_id": "retroachievements.org", "sgdb_id": "steamgriddb.com",
+              "ss_id": "screenscraper", "launchbox_id": "launchbox-app.com"}
+
 def number(v):
     return int(v) if v else None
 
@@ -39,12 +42,16 @@ def approved(path):
             raise SystemExit(f"{path}: {r['file']}: cannot read {bad or 'the row'}; run find_matches.py again. Nothing changed")
     return rows
 
+def wrong_cover(live, form):
+    """The cover came from a match that this change clears or replaces."""
+    return any(k in form and host in (live.get("url_cover") or "") for k, host in COVER_HOST.items())
+
 def changes(row, live):
     """The form fields that turn the live record into the approved one."""
     form = {k: "" for k in row["clear_ids"].split()}
     form.update({k: row[k] for k in SET if row[k] not in ("", "keep")})
     form = {k: v for k, v in form.items() if live.get(k) != number(v)}
-    if row["cover_link"] and no_cover(live) and not (form.get("ss_id") or form.get("launchbox_id")):
+    if row["cover_link"] and (no_cover(live) or wrong_cover(live, form)) and not (form.get("ss_id") or form.get("launchbox_id")):
         form["url_cover"] = row["cover_link"]         # RomM only fetches a cover for a new match
     return form
 
@@ -65,6 +72,7 @@ def unexpected(live, form, now):
     """What is different from the approved change; empty when all is well."""
     bad = [k for k in IDS if now.get(k) != (number(form[k]) if k in form else live.get(k))]
     bad += [k for k in ("name", "fs_name", "platform_id") if now.get(k) != live.get(k)]
+    if "url_cover" in form and now.get("url_cover") != form["url_cover"]: bad.append("url_cover")
     # RomM keeps a new id even when its provider returned nothing
     bad += [f"{k}: no data came back" for k in ("ss_id", "launchbox_id") if form.get(k) and not now.get(k[:-2] + "metadata")]
     if now.get("path_cover_small") is None or (now.get("path_cover_small") == "" and live.get("path_cover_small")): bad.append("cover is gone")
