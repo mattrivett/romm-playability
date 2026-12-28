@@ -119,6 +119,7 @@ ScreenScraper, LaunchBox and SteamGridDB records whose name equals the file's ti
 python3 find_matches.py --count            # how many, for the platforms this tool manages
 python3 find_matches.py --no-covers ps2    # wrong matches only
 python3 find_matches.py wii                # -> reports/csv/MATCH_FIXES_wii.csv
+python3 find_matches.py --discs xbox       # magazine and demo discs too (left out by default)
 ```
 
 Lookups take a few seconds per game and are remembered in `cache/match_search.json`; delete it to search again.

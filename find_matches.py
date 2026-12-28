@@ -4,6 +4,7 @@
   python3 find_matches.py [platform ...]    default: the platforms this tool manages
   python3 find_matches.py --count wii       only count the problems, without looking up fixes
   python3 find_matches.py --no-covers ps2   leave out the games that only lack a cover (often hundreds)
+  python3 find_matches.py --discs xbox      also look for covers of magazine and demo discs (rarely found)
 
 Problems it reports:
   wrong-match   the file shares its IGDB id with a file of another title, and the id belongs to that one
@@ -21,7 +22,7 @@ from collections import Counter, defaultdict
 
 import apply as safety
 import audit_names as names
-from match3 import number_conflict, title_numbers
+from match3 import NONGAME_RE, norm_title, number_conflict, title_numbers
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 CACHE = f"{ROOT}/cache/match_search.json"
@@ -31,7 +32,9 @@ FIELDS = ["approve", "platform", "file", "romm_title", "problem", "belongs_to", 
           "ss_id", "launchbox_id", "sgdb_id", "cover_from", "cover_region", "cover_link", "igdb_id", "rom_id", "link"]
 
 QUIET = 15                                            # searches in a row without any ScreenScraper answer
-PRESENTS = re.compile(r"^(abc|walt disney pictures presents) (?=\S)", re.I)   # not part of the providers' titles
+PRESENTS = re.compile(r"^(abc|walt disney pictures(?: presents)?) (?=\S)", re.I)   # not part of the providers' titles
+# the providers often leave these out, but not always
+BRAND = re.compile(r"^(disney\W?pixar|disney|pixar|dreamworks|nickelodeon|cartoon network|tom clancy)(?:'s)? (?=[^\W_])", re.I)
 
 def title(r):
     return PRESENTS.sub("", names.title_of(r))
@@ -85,12 +88,19 @@ def pick(t, hits):
         if region: best["region"] = region.group(1)
     return best or None
 
+def is_disc(r):
+    """A magazine or demo disc by its own title; a "(Demo)" of one game can still have that game's cover."""
+    return bool(NONGAME_RE.search(norm_title(names.title_of(r))))
+
+def shown_title(r):
+    return PRESENTS.sub("", names.display_title(r["fs_name_no_ext"] or r["fs_name"]))
+
 def terms(r):
     """ScreenScraper matches the exact text and writes "Main : Sub", so also try the parts and the longest words."""
-    shown = PRESENTS.sub("", names.display_title(r["fs_name_no_ext"] or r["fs_name"]))
+    shown = shown_title(r)
     parts = re.split(r": | - ", shown)
     words = sorted((w for w in re.findall(r"[^\W_]+", names.strip_brand(names.norm_title(shown)) or shown) if len(w) > 3), key=len, reverse=True)
-    return list(dict.fromkeys([shown, *(parts[:0:-1] + parts[:1] if len(parts) > 1 else []), *words[:2]]))
+    return list(dict.fromkeys([shown, BRAND.sub("", shown), *(parts[:0:-1] + parts[:1] if len(parts) > 1 else []), *words[:2]]))
 
 def search(r, call):
     """(record or None, whether ScreenScraper answered with any game at all)"""
@@ -137,7 +147,7 @@ def keep_approvals(rows, path):
 def main():
     args = sys.argv[1:]
     count, named = "--count" in args, [a for a in args if not a.startswith("--")]
-    if set(args) - set(named) - {"--count", "--no-covers"}: raise SystemExit(__doc__)
+    if set(args) - set(named) - {"--count", "--no-covers", "--discs"}: raise SystemExit(__doc__)
     if not safety.TOKEN: raise SystemExit("ROMM_API_TOKEN is not set")
     ids = names.romm_platforms()
     platforms = named or names.managed()
@@ -151,8 +161,13 @@ def main():
         found = [x for x in everything if x[0]["id"] in mine and not ("--no-covers" in args and x[1] == "no-cover")]
         print(f"{p}: " + (" ".join(f"{k}={n}" for k, n in Counter(x[1] for x in found).items()) or "nothing"), flush=True)
         if count: continue
+        if "--discs" not in args:
+            games = [x for x in found if x[1] != "no-cover" or not is_disc(x[0])]
+            if len(games) < len(found): print(f"  {len(found) - len(games)} magazine and demo discs without a cover left out (--discs to include them)")
+            found = games
         for r, problem, owner, clear in found:
-            key = f"{r['id']}|{r['fs_name']}"
+            branded = BRAND.match(shown_title(r)) or r["fs_name"].lower().startswith("walt disney pictures")
+            key = f"{r['id']}|{r['fs_name']}" + "|brand" * bool(branded)      # searched before brands were left out: look again
             if key not in cache:
                 cache[key], answered = search(r, safety.romm)
                 quiet = [] if answered else quiet + [key]
