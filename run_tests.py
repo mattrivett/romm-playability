@@ -204,8 +204,21 @@ class FindMatches(unittest.TestCase):
         r = self.rom(1, "a", ss_id=5, sgdb_id=6, launchbox_id=None)
         got = F.row("p", r, "wrong-match", "b", ["igdb_id", "sgdb_id"], {"name": "a", "ss_id": 7, "sgdb_id": 6})
         self.assertEqual([got[k] for k in ("ss_id", "launchbox_id", "sgdb_id", "clear_ids")], [7, "", "keep", "igdb_id"])
+        us = F.pick("Pong", [{"name": "Pong", "ss_id": 1, "ss_url_cover": "https://x?devpassword=y&media=box-2D%28us%29"}])
+        self.assertEqual((us["region"], us["covers"]), ("us", {"ScreenScraper": ""}))
         self.assertIsNone(F.pick("Final Fantasy V", [{"name": "Final Fantasy 15", "ss_id": 2}]))
         self.assertEqual(F.pick("Final Fantasy VI", [{"name": "Final Fantasy 6", "ss_id": 3}])["ss_id"], 3)
+
+
+class SearchTerms(unittest.TestCase):
+    def test_parts_are_tried_and_silence_is_reported(self):
+        import find_matches as F
+        r = {"id": 1, "fs_name": "Ratchet & Clank - Size Matters (USA).iso", "fs_name_no_ext": "Ratchet & Clank - Size Matters (USA)", "name": "x"}
+        self.assertEqual(F.terms(r)[:3], ["Ratchet & Clank: Size Matters", "Size Matters", "Ratchet & Clank"])
+        hit = {"name": "Ratchet & Clank: Size Matters", "ss_id": 22186}
+        call = lambda m, p, params: [hit] if params["search_term"] == "Size Matters" else []
+        self.assertEqual(F.search(r, call), ({"name": hit["name"], "ss_id": 22186}, True))
+        self.assertEqual(F.search(r, lambda m, p, params: []), (None, False))
 
 
 class FixMatches(unittest.TestCase):

@@ -16,6 +16,7 @@ an approve column for fix_matches.py; a yes stays when the list is made again an
 same. In the id columns "keep" means RomM already has the right one. Only searches are sent to RomM.
 """
 import csv, json, os, re, sys, time
+from urllib.parse import unquote
 from collections import Counter, defaultdict
 
 import apply as safety
@@ -27,10 +28,13 @@ CACHE = f"{ROOT}/cache/match_search.json"
 PLACEHOLDER = "/Images/000002.png"                    # RetroAchievements' "No Screenshot Found"
 LINKED = ("ra_id", "sgdb_id", "tgdb_id", "ss_id", "launchbox_id")   # ids that follow a wrong match
 FIELDS = ["approve", "platform", "file", "romm_title", "problem", "belongs_to", "clear_ids", "found",
-          "ss_id", "launchbox_id", "sgdb_id", "cover_from", "cover_link", "igdb_id", "rom_id", "link"]
+          "ss_id", "launchbox_id", "sgdb_id", "cover_from", "cover_region", "cover_link", "igdb_id", "rom_id", "link"]
+
+QUIET = 15                                            # searches in a row without any ScreenScraper answer
+PRESENTS = re.compile(r"^(abc|walt disney pictures presents) (?=\S)", re.I)   # not part of the providers' titles
 
 def title(r):
-    return names.title_of(r)
+    return PRESENTS.sub("", names.title_of(r))
 
 def slug_title(slug):
     """'dance-dance-revolution--1' -> 'dance dance revolution'"""
@@ -75,15 +79,23 @@ def pick(t, hits):
             if h.get(k): best.setdefault(k, h[k])
         for source, k in (("ScreenScraper", "ss"), ("LaunchBox", "launchbox"), ("SteamGridDB", "sgdb")):
             if h.get(f"{k}_url_cover"): best.setdefault("covers", {}).setdefault(source, h[f"{k}_url_cover"])
-    if best.get("covers"):
-        best["covers"] = {s: "" if s == "ScreenScraper" else u for s, u in best["covers"].items()}  # its links hold a password
+    if "ScreenScraper" in best.get("covers", {}):         # its links hold a password, so keep only the region
+        region = re.search(r"\(([a-z]+)\)", unquote(best["covers"]["ScreenScraper"]))
+        best["covers"]["ScreenScraper"] = ""
+        if region: best["region"] = region.group(1)
     return best or None
 
+def terms(r):
+    """ScreenScraper matches the exact text and writes "Main : Sub", so also try the parts and the longest words."""
+    shown = PRESENTS.sub("", names.display_title(r["fs_name_no_ext"] or r["fs_name"]))
+    parts = re.split(r": | - ", shown)
+    words = sorted((w for w in re.findall(r"[^\W_]+", names.strip_brand(names.norm_title(shown)) or shown) if len(w) > 3), key=len, reverse=True)
+    return list(dict.fromkeys([shown, *(parts[:0:-1] + parts[:1] if len(parts) > 1 else []), *words[:2]]))
+
 def search(r, call):
-    """Providers answer differently to ':' and '-', so try each spelling until both main ones reply."""
+    """(record or None, whether ScreenScraper answered with any game at all)"""
     t, hits = title(r), []
-    shown = names.display_title(r["fs_name_no_ext"] or r["fs_name"])
-    for term in dict.fromkeys([shown, t, re.sub(r"[:\-] ?", "", shown).replace("  ", " ")]):
+    for term in terms(r):
         for attempt in range(2):
             try:
                 hits += call("GET", "/api/search/roms", params={"rom_id": r["id"], "search_by": "name", "search_term": term})
@@ -93,7 +105,7 @@ def search(r, call):
                 time.sleep(5)
         best = pick(t, hits)
         if best and best.get("ss_id") and best.get("launchbox_id"): break
-    return pick(t, hits)
+    return pick(t, hits), any(h.get("ss_id") for h in hits)
 
 def live_roms(pid):
     roms = []
@@ -109,6 +121,7 @@ def row(p, r, problem, owner, clear, hit):
     clear = [k for k in clear if new.get(k) != "keep"]
     return dict(approve="", platform=p, file=r["fs_name"], romm_title=r["name"], problem=problem, belongs_to=owner,
                 clear_ids=" ".join(clear), found=hit.get("name", ""), **new, cover_from=source,
+                cover_region=(hit.get("region") or "?") if source == "ScreenScraper" else "?" if source else "",
                 cover_link=next((u for u in hit.get("covers", {}).values() if u), ""),
                 igdb_id=r.get("igdb_id") or "", rom_id=r["id"], link=f"{safety.BASE}/rom/{r['id']}")
 
@@ -130,6 +143,7 @@ def main():
     platforms = named or names.managed()
     if set(platforms) - set(ids): raise SystemExit(f"not in RomM: {', '.join(sorted(set(platforms) - set(ids)))}")
     cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
+    quiet = []
     rows, lists = [], {p: live_roms(ids[p]) for p in dict.fromkeys(platforms + names.managed())}
     everything = find([r for roms in lists.values() for r in roms])
     for p in platforms:
@@ -140,10 +154,16 @@ def main():
         for r, problem, owner, clear in found:
             key = f"{r['id']}|{r['fs_name']}"
             if key not in cache:
-                cache[key] = search(r, safety.romm)
+                cache[key], answered = search(r, safety.romm)
+                quiet = [] if answered else quiet + [key]
+                if len(quiet) == QUIET:                   # RomM hides a used-up quota as "no matches"
+                    for k in quiet: cache.pop(k)
                 tmp = CACHE + ".tmp"
                 with open(tmp, "w") as f: json.dump(cache, f)
                 os.replace(tmp, CACHE)
+                if len(quiet) == QUIET:
+                    raise SystemExit(f"STOPPED: ScreenScraper found nothing for {QUIET} games in a row; its daily quota may be used up. "
+                                     "Run this again later; it goes on from here")
             rows.append(row(p, r, problem, owner, clear, cache[key]))
     if count: return
     out = f"{ROOT}/reports/csv/MATCH_FIXES{'_' + '_'.join(named) if named else ''}.csv"
