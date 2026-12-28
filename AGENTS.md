@@ -109,6 +109,18 @@ match3 runs, per rom, after accessory/nongame filtering and serial/title-id join
 - A match removed by hand is not remembered: Unmatched and Complete scans look the game up again; Update only
   refreshes the providers that already have an id.
 
+## Wrong metadata matches (2026-12-27)
+- find_matches.py is read-only: it only lists proposals. Wrong IGDB ids come from Hasheous' hash mapping, so a fix
+  has to clear hasheous_id too: an Update scan asks every provider that still has an id, and Hasheous would restore it.
+- PUT /api/roms/{id}: an empty id clears that match; a changed ss_id or launchbox_id refetches name, summary, cover
+  and screenshots, so send `name` as well to keep the title. IGDB is not enabled here, so a new igdb_id fetches nothing.
+- ScreenScraper cover links contain a developer password: never write them to a report. state/match_backups/ holds
+  full records with such links: never commit or share it.
+- fix_matches.py writes only rows a person marked yes. RomM keeps a new ss_id/launchbox_id even when the provider
+  returned nothing, so it checks that <provider>_metadata was filled. Sending url_cover (a game that already has the
+  right id but no cover) is covered by tests only, not yet used on the live library.
+- With PLAYMATCH_API_ENABLED, RomM submits every manual match to a public index (off here; see /api/heartbeat).
+
 ## Tier policy (owner decision 2026-12-26)
 - Playable = completable start to finish, glitches allowed. Partial = gets in-game but significant/blocking issues.
   Broken = never reaches gameplay. No "playable-issues" tier and no Untested collection.

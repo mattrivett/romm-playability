@@ -110,6 +110,31 @@ python3 fix_names.py --apply      # change it (also needs dry_run: false)
 RomM can't lock titles. A Complete rescan replaces them, and Update, Unmatched and Hashes scans can too,
 so run the last command again after such a scan.
 
+### Finding wrong matches and missing covers
+
+`find_matches.py` lists games that carry another game's metadata match, or have no cover, with the
+ScreenScraper, LaunchBox and SteamGridDB records whose name equals the file's title. It only reads from RomM.
+
+```sh
+python3 find_matches.py --count            # how many, for the platforms this tool manages
+python3 find_matches.py --no-covers ps2    # wrong matches only
+python3 find_matches.py wii                # -> reports/csv/MATCH_FIXES_wii.csv
+```
+
+Lookups take a few seconds per game and are remembered in `cache/match_search.json`; delete it to search again.
+
+To fix some of them, put `yes` in the `approve` column of `reports/csv/MATCH_FIXES.csv`, then:
+
+```sh
+python3 fix_matches.py                      # show what would change
+python3 fix_matches.py --only "mario" --apply   # one game first (also needs dry_run: false)
+python3 fix_matches.py --apply              # the rest; --list FILE reads another list
+```
+
+Titles stay as they are. RomM fetches the new summary, cover and screenshots, which replace the old ones. Each
+game's old record is saved in `state/match_backups/`, and the run stops if anything else changes. A Complete or
+Unmatched scan looks games up again and can bring a wrong match back.
+
 ## Platforms & sources
 
 | Platform | Source | Join key | Notes |

@@ -174,6 +174,86 @@ class FixNames(unittest.TestCase):
         self.assertEqual(F.read_ledger(path), {("wii", "a.rvz"): "New"})
 
 
+class FindMatches(unittest.TestCase):
+    @staticmethod
+    def rom(i, fs, slug=None, cover="c.png", **ids):
+        return {"id": i, "fs_name": fs, "fs_name_no_ext": fs, "name": fs, "slug": slug, "path_cover_small": cover, "url_cover": "", **ids}
+
+    def test_find(self):
+        import find_matches as F
+        dd = dict(igdb_id=1, hasheous_id=2, ra_id=3)
+        roms = [self.rom(1, "Mario Kart Wii (USA)", "mario-kart-double-dash", **dd, sgdb_id=9),
+                self.rom(2, "Mario Kart - Double Dash!! (USA)", "mario-kart-double-dash", **dd, sgdb_id=8),
+                self.rom(3, "Rock Band (USA)", None, igdb_id=5), self.rom(4, "Rock Band (Europe)", "rock-band", igdb_id=5),
+                self.rom(5, "Rock Band - Metal Track Pack (USA)", None, igdb_id=5),
+                self.rom(6, "Stuntman (USA)", None, igdb_id=6), self.rom(7, "Stuntman - Ignition (USA)", None, igdb_id=6),
+                self.rom(8, "Muppets - Party Cruise (USA)", "jim-hensons-muppets-party-cruise", igdb_id=7),
+                self.rom(9, "Jim Henson's Muppets Party Cruise (USA)", "jim-hensons-muppets-party-cruise", igdb_id=7),
+                self.rom(10, "Tetris (USA)", cover=""), self.rom(11, "Pong (USA)")]
+        roms[10]["url_cover"] = "https://retroachievements.org" + F.PLACEHOLDER
+        got = {r["id"]: (p, c) for r, p, _, c in F.find(roms)}
+        self.assertEqual(got, {1: ("wrong-match", ["igdb_id", "hasheous_id", "ra_id"]), 5: ("wrong-match", ["igdb_id"]),
+                               6: ("shared-match", []), 7: ("shared-match", []), 10: ("no-cover", []), 11: ("no-cover", [])})
+
+    def test_pick_needs_the_same_title_and_hides_screenscraper_links(self):
+        import find_matches as F
+        hits = [{"name": "Mario Kart Wii Black", "ss_id": 1}, {"name": "Mario Kart Wii", "launchbox_id": 169, "launchbox_url_cover": "lb"},
+                {"name": "Mario Kart Wii", "ss_id": 8694, "ss_url_cover": "https://x?devpassword=y"}]
+        self.assertEqual(F.pick("Mario Kart Wii", hits), {"name": "Mario Kart Wii", "ss_id": 8694, "launchbox_id": 169,
+                                                          "covers": {"LaunchBox": "lb", "ScreenScraper": ""}})
+        r = self.rom(1, "a", ss_id=5, sgdb_id=6, launchbox_id=None)
+        got = F.row("p", r, "wrong-match", "b", ["igdb_id", "sgdb_id"], {"name": "a", "ss_id": 7, "sgdb_id": 6})
+        self.assertEqual([got[k] for k in ("ss_id", "launchbox_id", "sgdb_id", "clear_ids")], [7, "", "keep", "igdb_id"])
+        self.assertIsNone(F.pick("Final Fantasy V", [{"name": "Final Fantasy 15", "ss_id": 2}]))
+        self.assertEqual(F.pick("Final Fantasy VI", [{"name": "Final Fantasy 6", "ss_id": 3}])["ss_id"], 3)
+
+
+class FixMatches(unittest.TestCase):
+    ROW = dict(approve="yes", platform="wii", file="A (USA).rvz", clear_ids="igdb_id hasheous_id", ss_id="7", launchbox_id="keep",
+               sgdb_id="", cover_link="http://c", igdb_id="1", rom_id="5")
+    LIVE = dict(id=5, fs_name="A (USA).rvz", name="A", platform_id=3, igdb_id=1, hasheous_id=2, ss_id=None, launchbox_id=4,
+                sgdb_id=9, ra_id=6, path_cover_small="c.png", url_cover="x")
+
+    def test_changes_and_plan(self):
+        import fix_matches as X
+        form = {"igdb_id": "", "hasheous_id": "", "ss_id": "7"}
+        self.assertEqual(X.changes(self.ROW, self.LIVE), form)
+        done = {**self.LIVE, "igdb_id": None, "hasheous_id": None, "ss_id": 7}
+        self.assertEqual(X.plan([self.ROW], lambda i: done), ([], []))
+        self.assertEqual(X.changes(self.ROW, {**done, "path_cover_small": ""}), {"url_cover": "http://c"})
+        for other in ({"fs_name": "B.rvz"}, {"igdb_id": 8}):
+            todo, problems = X.plan([self.ROW], lambda i: {**self.LIVE, **other})
+            self.assertEqual((len(todo), len(problems)), (0, 1))
+
+    def test_write_backs_up_and_stops_on_surprises(self):
+        import fix_matches as X, tempfile, os
+        with tempfile.TemporaryDirectory() as d:
+            old, X.BACKUPS, X.LOG = (X.BACKUPS, X.LOG), d + "/b", d + "/log"
+            try:
+                form, sent = X.changes(self.ROW, self.LIVE), []
+                good = {**self.LIVE, "igdb_id": None, "hasheous_id": None, "ss_id": 7, "ss_metadata": {"a": 1}}
+                def call(result):
+                    def f(method, path, form=None):
+                        if method == "PUT": sent.append(form); self.assertTrue(os.listdir(X.BACKUPS))
+                        else: return result
+                    return f
+                X.write(self.ROW, self.LIVE, form, call(good))
+                self.assertEqual(sent, [{"name": "A", **form}])
+                for wrong in ({"name": "B"}, {"ra_id": None}, {"ss_metadata": {}}, {"path_cover_small": ""}, {"hasheous_id": 2}):
+                    with self.assertRaises(SystemExit): X.write(self.ROW, self.LIVE, form, call({**good, **wrong}))
+            finally: X.BACKUPS, X.LOG = old
+
+    def test_approvals_survive_a_new_list_only_when_unchanged(self):
+        import find_matches as F, csv, tempfile, os
+        row = {k: "1" for k in F.FIELDS}
+        path = os.path.join(tempfile.mkdtemp(), "l.csv")
+        with open(path, "w", newline="", encoding="utf-8-sig") as f:
+            w = csv.DictWriter(f, F.FIELDS); w.writeheader(); w.writerow({**row, "approve": "yes"})
+        same, moved = {**row, "approve": ""}, {**row, "approve": "", "ss_id": 2}
+        F.keep_approvals([same], path); F.keep_approvals([moved], path)
+        self.assertEqual((same["approve"], moved["approve"]), ("yes", ""))
+
+
 class Accessory(unittest.TestCase):
     def test_cheat_discs_excluded(self):
         for name in ("Action Replay Max Pad", "GameShark v4", "Code Breaker 2"):
