@@ -51,8 +51,10 @@ def changes(row, live):
     form = {k: "" for k in row["clear_ids"].split()}
     form.update({k: row[k] for k in SET if row[k] not in ("", "keep")})
     form = {k: v for k, v in form.items() if live.get(k) != number(v)}
-    if row["cover_link"] and (no_cover(live) or wrong_cover(live, form)) and not (form.get("ss_id") or form.get("launchbox_id")):
-        form["url_cover"] = row["cover_link"]         # RomM only fetches a cover for a new match
+    fetched = row.get("cover_from") == "ScreenScraper" and (form.get("ss_id") or form.get("launchbox_id"))
+    if row["cover_link"] and (no_cover(live) or wrong_cover(live, form)) and not fetched:
+        # RomM only fetches a cover for a new match, and may pick another region's from LaunchBox
+        form["url_cover"] = row["cover_link"]
     return form
 
 def plan(rows, get):

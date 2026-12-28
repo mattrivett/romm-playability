@@ -223,7 +223,7 @@ class SearchTerms(unittest.TestCase):
 
 class FixMatches(unittest.TestCase):
     ROW = dict(approve="yes", platform="wii", file="A (USA).rvz", clear_ids="igdb_id hasheous_id", ss_id="7", launchbox_id="keep",
-               sgdb_id="", cover_link="http://c", igdb_id="1", rom_id="5")
+               sgdb_id="", cover_from="ScreenScraper", cover_link="http://c", igdb_id="1", rom_id="5")
     LIVE = dict(id=5, fs_name="A (USA).rvz", name="A", platform_id=3, igdb_id=1, hasheous_id=2, ss_id=None, launchbox_id=4,
                 sgdb_id=9, ra_id=6, path_cover_small="c.png", url_cover="x")
 
@@ -234,6 +234,9 @@ class FixMatches(unittest.TestCase):
         done = {**self.LIVE, "igdb_id": None, "hasheous_id": None, "ss_id": 7}
         self.assertEqual(X.plan([self.ROW], lambda i: done), ([], []))
         self.assertEqual(X.changes(self.ROW, {**done, "path_cover_small": ""}), {"url_cover": "http://c"})
+        bare = {**self.LIVE, "path_cover_small": ""}      # the listed LaunchBox cover is sent even with a new id
+        self.assertNotIn("url_cover", X.changes(self.ROW, bare))
+        self.assertEqual(X.changes({**self.ROW, "cover_from": "LaunchBox"}, bare)["url_cover"], "http://c")
         keeps = {**self.ROW, "ss_id": "keep"}         # nothing new to fetch, so a cover from the wrong match would stay
         igdb = {**self.LIVE, "url_cover": "https://images.igdb.com/x.jpg"}
         self.assertEqual(X.changes(keeps, igdb), {"igdb_id": "", "hasheous_id": "", "url_cover": "http://c"})
