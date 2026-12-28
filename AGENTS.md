@@ -116,6 +116,8 @@ match3 runs, per rom, after accessory/nongame filtering and serial/title-id join
   and screenshots, so send `name` as well to keep the title. IGDB is not enabled here, so a new igdb_id fetches nothing.
 - ScreenScraper cover links contain a developer password: never write them to a report. state/match_backups/ holds
   full records with such links: never commit or share it.
+- ScreenScraper's name search matches the exact text and stores "Main : Sub", so "Main: Sub" finds nothing; search the
+  subtitle, main title or longest word. RomM returns an empty list when the ScreenScraper quota is used up, no error.
 - fix_matches.py writes only rows a person marked yes. RomM keeps a new ss_id/launchbox_id even when the provider
   returned nothing, so it checks that <provider>_metadata was filled. RomM refetches media only for a CHANGED ss_id or
   launchbox_id, so a cover that came from a cleared match is replaced by sending url_cover. Summary and screenshots of

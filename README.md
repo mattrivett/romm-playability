@@ -122,6 +122,8 @@ python3 find_matches.py wii                # -> reports/csv/MATCH_FIXES_wii.csv
 ```
 
 Lookups take a few seconds per game and are remembered in `cache/match_search.json`; delete it to search again.
+The `cover_region` column is the region of the ScreenScraper cover, which is preferred. LaunchBox does not say, so
+its covers show `?`: open `cover_link` to check, because they can come from any region.
 
 To fix some of them, put `yes` in the `approve` column of `reports/csv/MATCH_FIXES.csv`, then:
 
