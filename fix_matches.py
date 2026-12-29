@@ -55,6 +55,10 @@ def changes(row, live):
     if row["cover_link"] and (no_cover(live) or wrong_cover(live, form)) and not fetched:
         # RomM only fetches a cover for a new match, and may pick another region's from LaunchBox
         form["url_cover"] = row["cover_link"]
+    elif row.get("cover_from") == "ScreenScraper" and no_cover(live) and not form.get("ss_id"):
+        # the match was right already, so RomM fetches nothing; its record has the link (never put it in a list: it holds a password)
+        link = (live.get("ss_metadata") or {}).get("box2d_url")
+        if link: form["url_cover"] = link
     return form
 
 def plan(rows, get):

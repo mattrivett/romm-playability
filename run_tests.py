@@ -237,6 +237,8 @@ class FixMatches(unittest.TestCase):
         bare = {**self.LIVE, "path_cover_small": ""}      # the listed LaunchBox cover is sent even with a new id
         self.assertNotIn("url_cover", X.changes(self.ROW, bare))
         self.assertEqual(X.changes({**self.ROW, "cover_from": "LaunchBox"}, bare)["url_cover"], "http://c")
+        kept = {**self.ROW, "ss_id": "keep", "cover_link": ""}      # matched already, only the cover is missing
+        self.assertEqual(X.changes(kept, {**done, "path_cover_small": "", "ss_metadata": {"box2d_url": "http://s"}}), {"url_cover": "http://s"})
         keeps = {**self.ROW, "ss_id": "keep"}         # nothing new to fetch, so a cover from the wrong match would stay
         igdb = {**self.LIVE, "url_cover": "https://images.igdb.com/x.jpg"}
         self.assertEqual(X.changes(keeps, igdb), {"igdb_id": "", "hasheous_id": "", "url_cover": "http://c"})
